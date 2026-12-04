@@ -33,7 +33,8 @@ data class AuthResponse(
     val jwt: String,
     val twoFactorEnabled: Boolean,
     val darkmodePreference: Boolean,
-    val recentSearches: List<com.pride.summoner_searcher_api.model.RecentSearch>
+    val recentSearches: List<com.pride.summoner_searcher_api.model.RecentSearch>,
+    val displayName: String? = null
 )
 data class TwoFactorRequiredResponse(val twoFactorRequired: Boolean, val tempToken: String)
 
@@ -112,7 +113,7 @@ class AuthController(
 
             return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, jwtCookie.toString())
-                .body(AuthResponse(jwt, user.twoFactorEnabled, user.darkmodePreference, user.recentSearches.toList()))
+                .body(AuthResponse(jwt, user.twoFactorEnabled, user.darkmodePreference, user.recentSearches.toList(), user.displayName))
         }
     }
 
@@ -158,7 +159,7 @@ class AuthController(
 
         return ResponseEntity.ok()
             .header(HttpHeaders.SET_COOKIE, jwtCookie.toString())
-            .body(AuthResponse(jwt, user.twoFactorEnabled, user.darkmodePreference, user.recentSearches.toList()))
+            .body(AuthResponse(jwt, user.twoFactorEnabled, user.darkmodePreference, user.recentSearches.toList(), user.displayName))
     }
 
     @PostMapping("/refresh-token")
