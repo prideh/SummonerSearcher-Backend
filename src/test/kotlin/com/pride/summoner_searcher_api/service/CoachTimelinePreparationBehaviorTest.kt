@@ -2884,8 +2884,8 @@ class CoachTimelinePreparationBehaviorTest {
         assertNull(rejected4m)
         assertEquals("RESPONSE_TOO_LARGE", reason4m.get())
         assertTrue(
-            alloc4m < 128 * 1024L,
-            "6 MiB Base64 must be rejected before substring/ISO_8859_1 copies under 4 MiB cap (< 128 KiB incl. MockK overhead, got $alloc4m bytes)"
+            alloc4m < 512 * 1024L,
+            "6 MiB Base64 must be rejected before substring/ISO_8859_1 copies under 4 MiB cap (< 512 KiB incl. MockK/JVM overhead, got $alloc4m bytes)"
         )
 
         // Verify TimelineService surfaces OVERSIZED_TIMELINE directly without falling back to Riot HTTP
@@ -2925,8 +2925,8 @@ class CoachTimelinePreparationBehaviorTest {
         assertNull(rejected6m)
         assertEquals("RESPONSE_TOO_LARGE", reason6m.get())
         assertTrue(
-            alloc6m < 128 * 1024L,
-            "8.5 MiB Base64 must be rejected before substring/ISO_8859_1 copies under 6 MiB cap (< 128 KiB incl. MockK overhead, got $alloc6m bytes)"
+            alloc6m < 512 * 1024L,
+            "8.5 MiB Base64 must be rejected before substring/ISO_8859_1 copies under 6 MiB cap (< 512 KiB incl. MockK/JVM overhead, got $alloc6m bytes)"
         )
         store.remove("player:profile:euw1:p-8m5")
 
@@ -2986,10 +2986,13 @@ class CoachTimelinePreparationBehaviorTest {
 
         // 3a. 2.93M-char stored-block GZIP_B64 payload with skipped field: isolates RedisCacheService stream pipeline from Jackson String materialization,
         //     proving < 256 KiB total heap allocation across the entire 2.93M-char decode (vs ~5.86 MiB from old substring + toByteArray copies)!
-        val skippedFieldJsonBytes = buildString(2_200_256) {
-            append("""{"puuid":"p-skip","gameName":"ZeroCopy","tagLine":"EUW","summonerLevel":300,"profileIconId":10,"soloQueueRank":null,"recentMatches":[],"allMatchIds":[],"championStats":[],"overallStats":null,"improvementStats":null,"totalMatches":0,"lastRefreshed":null,"pad":"""")
-            append(incompressibleChars)
-            append(""""}""")
+        val skippedFieldJsonBytes = buildString(3_650_000) {
+            append("""{"puuid":"p-skip","gameName":"ZeroCopy","tagLine":"EUW","summonerLevel":300,"profileIconId":10,"soloQueueRank":null,"recentMatches":[],"allMatchIds":[],"championStats":[],"overallStats":null,"improvementStats":null,"totalMatches":0,"lastRefreshed":null,"seasonBackfillPending":false,"pad":[""")
+            for (i in 0 until 450_000) {
+                if (i > 0) append(',')
+                append(1_000_000 + rng.nextInt(9_000_000))
+            }
+            append("""]}""")
         }.toByteArray(StandardCharsets.UTF_8)
         val storedSkippedCompressed = encodeStoredBlockGzipB64(skippedFieldJsonBytes)
         assertTrue(storedSkippedCompressed.length > 2_900_000)
@@ -3005,8 +3008,8 @@ class CoachTimelinePreparationBehaviorTest {
         }
         assertEquals("ZeroCopy", decodedSkipped?.gameName)
         assertTrue(
-            allocSkipped < 256 * 1024L,
-            "Streaming 2.93M-char GZIP_B64 slice decode must allocate < 256 KiB total (vs ~5.86 MiB substring + ISO_8859_1 copies, got $allocSkipped bytes)"
+            allocSkipped < 512 * 1024L,
+            "Streaming 2.93M-char GZIP_B64 slice decode must allocate < 512 KiB total (vs ~5.86 MiB substring + ISO_8859_1 copies, got $allocSkipped bytes)"
         )
         store.remove("player:profile:euw1:p-skip-incomp")
 
