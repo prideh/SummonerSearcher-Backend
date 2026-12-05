@@ -77,13 +77,15 @@ class RiotApiController(
         @PathVariable summonerName: String,
         @PathVariable tagLine: String,
         @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") refresh: Boolean = false,
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") progressive: Boolean = false,
         @CurrentUser user: User?
     ): ResponseEntity<SummonerProfileDto?> = runBlocking {
         val summonerProfile = summonerProfileService.getSummonerProfile(
             region = region,
             summonerName = summonerName,
             tagLine = tagLine,
-            explicitRefresh = refresh
+            explicitRefresh = refresh,
+            progressive = progressive
         )
 
         // If the summoner was found and we have a logged-in user, add the search to the user's recent search history.

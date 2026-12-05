@@ -1561,7 +1561,8 @@ class PlayerCacheService(
         region: String,
         summonerName: String,
         tagLine: String,
-        explicitRefresh: Boolean = false
+        explicitRefresh: Boolean = false,
+        progressive: Boolean = false
     ): SummonerProfileDto? {
         val cacheKey = getProfileCacheKey(puuid, region)
         val cachedProfile = redisCacheService.get(cacheKey, SummonerProfileDto::class.java)
@@ -1580,7 +1581,8 @@ class PlayerCacheService(
                     summonerName = summonerName,
                     tagLine = tagLine,
                     requestedPriority = ApiPriority.HIGH,
-                    preloadedCacheSnapshot = true to cachedProfile
+                    preloadedCacheSnapshot = true to cachedProfile,
+                    progressive = progressive
                 )
             }
 
@@ -1600,7 +1602,8 @@ class PlayerCacheService(
             summonerName = summonerName,
             tagLine = tagLine,
             requestedPriority = ApiPriority.HIGH,
-            preloadedCacheSnapshot = true to cachedProfile
+            preloadedCacheSnapshot = true to cachedProfile,
+            progressive = progressive
         )
     }
 
@@ -1724,7 +1727,8 @@ class PlayerCacheService(
         summonerName: String,
         tagLine: String,
         requestedPriority: ApiPriority = ApiPriority.HIGH,
-        preloadedCacheSnapshot: Pair<Boolean, SummonerProfileDto?>? = null
+        preloadedCacheSnapshot: Pair<Boolean, SummonerProfileDto?>? = null,
+        progressive: Boolean = false
     ): SummonerProfileDto? {
         val flightKey = getFlightKey(puuid, region)
         val (entry, isLeader) = inFlightMutex.withLock {
@@ -1753,7 +1757,14 @@ class PlayerCacheService(
                     )
                 ) {
                     try {
-                        val result = executeLockedRefresh(puuid, region, summonerName, tagLine, preloadedCacheSnapshot)
+                        val result = executeLockedRefresh(
+                            puuid = puuid,
+                            region = region,
+                            summonerName = summonerName,
+                            tagLine = tagLine,
+                            preloadedCacheSnapshot = preloadedCacheSnapshot,
+                            progressive = progressive
+                        )
                         created.deferred.complete(result)
                     } catch (t: Throwable) {
                         created.deferred.completeExceptionally(t)
@@ -1775,7 +1786,7 @@ class PlayerCacheService(
             logger.info("Joining in-flight profile refresh for $summonerName#$tagLine ($region) (priority={})", requestedPriority)
         }
 
-        return try {
+        val result = try {
             entry.deferred.await()
         } finally {
             val remaining = entry.activeWaiters.decrementAndGet()
@@ -1783,6 +1794,26 @@ class PlayerCacheService(
                 entry.workerJobRef.get()?.cancel()
             }
         }
+
+        if (isLeader && result != null && result.seasonBackfillPending) {
+            backgroundRefreshScope.launch {
+                try {
+                    refreshPlayerProfileInternal(
+                        puuid = puuid,
+                        region = region,
+                        summonerName = summonerName,
+                        tagLine = tagLine,
+                        requestedPriority = ApiPriority.LOW,
+                        preloadedCacheSnapshot = null,
+                        progressive = false
+                    )
+                } catch (e: Exception) {
+                    logger.warn("Background progressive season backfill failed for {}#{} ({}): {}", summonerName, tagLine, region, e.message)
+                }
+            }
+        }
+
+        return result
     }
 
     private suspend fun executeLockedRefresh(
@@ -1790,7 +1821,8 @@ class PlayerCacheService(
         region: String,
         summonerName: String,
         tagLine: String,
-        preloadedCacheSnapshot: Pair<Boolean, SummonerProfileDto?>? = null
+        preloadedCacheSnapshot: Pair<Boolean, SummonerProfileDto?>? = null,
+        progressive: Boolean = false
     ): SummonerProfileDto? = coroutineScope {
         val cacheKey = getProfileCacheKey(puuid, region)
         val lockKey = getLockKey(puuid, region)
@@ -1864,6 +1896,7 @@ class PlayerCacheService(
 
             val loadedDurable = loadValidDurableSeasonState(normalizedRegion, puuid, currentYear)
             val durableState = loadedDurable?.state
+            val isProgressiveColdFastPath = progressive && cachedProfile == null && durableState == null
             val recentMatchesComplete = cachedProfile?.recentMatches?.none { needsMatchBackfill(it) } ?: true
             val redisSeasonKey = "$normalizedRegion|$puuid|$currentYear"
 
@@ -1915,6 +1948,34 @@ class PlayerCacheService(
             }
 
             suspend fun fetchSeasonalMatchIdsOutcome(): RiotApiService.MatchIdsPaginationOutcome {
+                if (isProgressiveColdFastPath) {
+                    val firstPage = riotApiService.getMatchIdsByPuuid(
+                        puuid = puuid,
+                        region = region,
+                        queueId = 420,
+                        startTime = startOfYear,
+                        endTime = null,
+                        count = RECENT_MATCHES_LIMIT,
+                        start = 0
+                    )
+                    return if (firstPage == null) {
+                        RiotApiService.MatchIdsPaginationOutcome(
+                            matchIds = emptyList(),
+                            pagesFetched = 0,
+                            exhaustedCleanly = false,
+                            stoppedOnPageFailure = true,
+                            hitSafetyCap = false
+                        )
+                    } else {
+                        RiotApiService.MatchIdsPaginationOutcome(
+                            matchIds = firstPage,
+                            pagesFetched = 1,
+                            exhaustedCleanly = firstPage.size < RECENT_MATCHES_LIMIT,
+                            stoppedOnPageFailure = false,
+                            hitSafetyCap = false
+                        )
+                    }
+                }
                 return if (matchIdsAnchor != null) {
                     kotlinx.coroutines.withContext(RiotApiService.MatchIdsIncrementalAnchorElement(matchIdsAnchor)) {
                         riotApiService.fetchMatchIdsWithOutcomeSince(puuid, region, startOfYear)
@@ -2021,7 +2082,7 @@ class PlayerCacheService(
             } else {
                 candidateWindowIds
             }
-            if (cachedProfile != null && recentMatchesComplete && durableCompleteAndUpToDate && (
+            if (cachedProfile != null && !cachedProfile.seasonBackfillPending && recentMatchesComplete && durableCompleteAndUpToDate && (
                 (unexcludedCandidateIds.isEmpty() && cachedProfile.allMatchIds.isEmpty()) ||
                 (cachedProfile.allMatchIds.isNotEmpty() &&
                     unexcludedCandidateIds.firstOrNull() == cachedProfile.allMatchIds.first() &&
@@ -2483,7 +2544,7 @@ class PlayerCacheService(
 
             // Persist durable state BEFORE writing Redis profile so durability failure is never hidden
             // and Redis profile always uses the committed merged DB state.
-            val committedDurableState = if (playerSeasonStatsRepository != null) {
+            val committedDurableState = if (playerSeasonStatsRepository != null && !isProgressiveColdFastPath) {
                 val (overallSnap, champSnaps) = accumulator.toAdditiveSnapshots()
                 val newDurableDto = DurablePlayerSeasonStatsDto(
                     schemaVersion = DurablePlayerSeasonStatsDto.CURRENT_SCHEMA_VERSION,
@@ -2607,6 +2668,7 @@ class PlayerCacheService(
                 allMatches = recentMatches
             )
             
+            val isProgressivePending = isProgressiveColdFastPath && finalValidMatchIds.size >= RECENT_MATCHES_LIMIT
             val updatedProfile = SummonerProfileDto(
                 puuid = puuid,
                 gameName = summonerName,
@@ -2620,12 +2682,14 @@ class PlayerCacheService(
                 overallStats = overallStats,
                 improvementStats = matchOnlyImprovementStats,
                 totalMatches = finalValidMatchIds.size,
-                lastRefreshed = Instant.ofEpochMilli(timeProvider.now())
+                lastRefreshed = Instant.ofEpochMilli(timeProvider.now()),
+                seasonBackfillPending = isProgressivePending
             )
             
             redisCacheService.set(cacheKey, updatedProfile, PROFILE_CACHE_TTL)
             if (playerSeasonStatsRepository == null) {
-                val canRecordVerifiedRedisMarker = orderedPendingIds.isEmpty() &&
+                val canRecordVerifiedRedisMarker = !isProgressivePending &&
+                    orderedPendingIds.isEmpty() &&
                     !stoppedForMemoryHeadroom &&
                     finalValidMatchIds.isNotEmpty() &&
                     excludedSet.size <= MAX_REDIS_ONLY_EXCLUDED_IDS &&

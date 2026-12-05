@@ -26,7 +26,8 @@ class SummonerProfileService(
         region: String,
         summonerName: String,
         tagLine: String,
-        explicitRefresh: Boolean = false
+        explicitRefresh: Boolean = false,
+        progressive: Boolean = false
     ): SummonerProfileDto? {
         // Fast-path: serve ready fresh/stale/cooldown-guarded cached profiles without a blocking Account-V1 RTT.
         val immediate = playerCacheService.resolveImmediateCachedProfileByRiotId(
@@ -57,7 +58,8 @@ class SummonerProfileService(
             region = region,
             summonerName = effectiveName,
             tagLine = effectiveTag,
-            explicitRefresh = explicitRefresh
+            explicitRefresh = explicitRefresh,
+            progressive = progressive
         ) ?: return null
 
         // Only Account-V1-authenticated lookups record/advance ownerVerifiedAtMs (never unauthenticated cache hits).

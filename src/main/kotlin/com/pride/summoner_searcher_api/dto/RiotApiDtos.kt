@@ -48,7 +48,8 @@ data class SummonerProfileDto(
     val overallStats: OverallStatsDto? = null,
     val improvementStats: ImprovementStatsDto? = null,
     val totalMatches: Int = 0,
-    val lastRefreshed: Instant? = null
+    val lastRefreshed: Instant? = null,
+    val seasonBackfillPending: Boolean = false
 )
 
 
