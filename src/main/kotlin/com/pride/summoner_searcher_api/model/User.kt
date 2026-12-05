@@ -74,7 +74,23 @@ class User(
     /** A list of the user's recent search queries. Stored in a separate `user_recent_searches` table. */
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "user_recent_searches", joinColumns = [JoinColumn(name = "user_id")])
-    var recentSearches: MutableList<RecentSearch> = mutableListOf()
+    var recentSearches: MutableList<RecentSearch> = mutableListOf(),
+
+    /** The user's starred League profile game name, persisted across sessions. */
+    @Column(name = "starred_game_name", length = 100)
+    var starredGameName: String? = null,
+
+    /** The user's starred League profile tag line, persisted across sessions. */
+    @Column(name = "starred_tag_line", length = 50)
+    var starredTagLine: String? = null,
+
+    /** The user's starred League profile region (e.g., EUW1, NA1), persisted across sessions. */
+    @Column(name = "starred_region", length = 20)
+    var starredRegion: String? = null,
+
+    /** Optional display name shown in the UI greeting. */
+    @Column(name = "display_name", length = 40)
+    var displayName: String? = null
 
 ) : UserDetails {
     

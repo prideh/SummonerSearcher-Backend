@@ -4,8 +4,11 @@ import com.pride.summoner_searcher_api.dto.CohortBenchmarkCellDto
 import com.pride.summoner_searcher_api.dto.CohortCollectorCheckpointDto
 import com.pride.summoner_searcher_api.dto.CohortCollectorStatusDto
 import com.pride.summoner_searcher_api.dto.CohortRateLimitProbeResultDto
+import com.pride.summoner_searcher_api.dto.CollectorSessionMemoryDeltaDto
+import com.pride.summoner_searcher_api.dto.CollectorSessionMemoryPointDto
 import com.pride.summoner_searcher_api.dto.RateLimitVerificationSnapshotDto
 import com.pride.summoner_searcher_api.service.CohortBenchmarkService
+import com.pride.summoner_searcher_api.service.RawMemorySample
 import com.pride.summoner_searcher_api.service.SystemTimeProvider
 import com.pride.summoner_searcher_api.service.TimeProvider
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +25,7 @@ import org.springframework.stereotype.Component
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToLong
 
 /**
  * Same-process, guarded, resumable LOW-priority cohort collector coordinator.
@@ -69,16 +73,31 @@ class OvernightCohortCollectorRunner(
     private var consecutivePauseCycles: Int = 0
 
     @Volatile
-    private var maxBatchesConfigured: Int = 20
+    private var maxBatchesConfigured: Int = DEFAULT_MAX_BATCHES_PER_CHUNK
 
     @Volatile
     private var maxPauseCyclesConfigured: Int = 240
 
     @Volatile
-    private var batchSizeConfigured: Int = 25
+    private var batchSizeConfigured: Int = DEFAULT_BATCH_SIZE
 
     @Volatile
     private var pauseDelayMsConfigured: Long = 2_500L
+
+    @Volatile
+    private var sessionProductiveBatchesCompleted: Int = 0
+
+    @Volatile
+    private var maxSessionProductiveBatchesConfigured: Int = DEFAULT_MAX_SESSION_PRODUCTIVE_BATCHES
+
+    @Volatile
+    private var sessionBaselineNetworkCalls: Int = 0
+
+    @Volatile
+    private var sessionNetworkCallsMade: Int = 0
+
+    @Volatile
+    private var maxSessionNetworkCallsConfigured: Int = DEFAULT_MAX_SESSION_NETWORK_CALLS
 
     @Volatile
     private var lastRunStartedAt: Instant? = null
@@ -86,7 +105,31 @@ class OvernightCohortCollectorRunner(
     @Volatile
     private var lastRunCompletedAt: Instant? = null
 
+    private val sessionMemoryLock = Any()
+    private var sessionStartMemoryPoint: CollectorSessionMemoryPointDto? = null
+    private val sessionBatchEndMemoryPoints = ArrayDeque<CollectorSessionMemoryPointDto>()
+    private var sessionPeakMemoryPoint: CollectorSessionMemoryPointDto? = null
+    private var sessionEndPreGcMemoryPoint: CollectorSessionMemoryPointDto? = null
+    private var sessionEndPostGcMemoryPoint: CollectorSessionMemoryPointDto? = null
+    private var oldGenGcCountAtSessionEndPreGc: Long? = null
+
     companion object {
+        const val DEFAULT_MAX_BATCHES_PER_CHUNK = 2
+        const val DEFAULT_BATCH_SIZE = 5
+        const val DEFAULT_MAX_SESSION_PRODUCTIVE_BATCHES = 4
+        const val DEFAULT_MAX_SESSION_NETWORK_CALLS = 60
+        const val MAX_SESSION_MEMORY_POINTS = 32
+        const val MEMORY_PHASE_SESSION_START = "SESSION_START"
+        const val MEMORY_PHASE_BATCH_END = "BATCH_END"
+        const val MEMORY_PHASE_SESSION_PEAK = "SESSION_PEAK"
+        const val MEMORY_PHASE_SESSION_END_PRE_GC = "SESSION_END_PRE_GC"
+        const val MEMORY_PHASE_SESSION_END_POST_GC = "SESSION_END_POST_GC"
+        private const val BYTES_PER_MIB = 1_048_576.0
+        const val STOP_REASON_SESSION_BATCH_CAP = "SESSION_BATCH_CAP_REACHED"
+        const val STOP_REASON_SESSION_NETWORK_CALL_CAP = "SESSION_NETWORK_CALL_CAP_REACHED"
+        const val STOP_REASON_SESSION_ERROR_ABORT = "SESSION_ERROR_ABORT"
+        const val STOP_REASON_NON_CURRENT_PATCH_REFUSED = "NON_CURRENT_PATCH_REFUSED"
+
         private val LOOPBACK_ADDRESSES = setOf(
             "127.0.0.1",
             "::1",
@@ -98,7 +141,11 @@ class OvernightCohortCollectorRunner(
             "NO_CANDIDATES_REMAINING",
             "NETWORK_COLLECTION_DISABLED_BY_CONFIG",
             "RATE_LIMIT_VERIFICATION_OR_HEADROOM_NOT_READY",
-            "STOPPED_BY_OPERATOR"
+            "STOPPED_BY_OPERATOR",
+            STOP_REASON_SESSION_BATCH_CAP,
+            STOP_REASON_SESSION_NETWORK_CALL_CAP,
+            STOP_REASON_SESSION_ERROR_ABORT,
+            STOP_REASON_NON_CURRENT_PATCH_REFUSED
         )
     }
 
@@ -109,10 +156,12 @@ class OvernightCohortCollectorRunner(
 
         val region = args.getOptionValues("collect-region")?.firstOrNull()?.lowercase()?.trim() ?: "euw1"
         val targetPatch = args.getOptionValues("collect-patch")?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
-        val maxBatches = args.getOptionValues("collect-max-batches")?.firstOrNull()?.toIntOrNull()?.coerceIn(1, 500) ?: 20
-        val batchSize = args.getOptionValues("collect-batch-size")?.firstOrNull()?.toIntOrNull()?.coerceIn(1, 200) ?: 25
+        val maxBatches = args.getOptionValues("collect-max-batches")?.firstOrNull()?.toIntOrNull()?.coerceIn(1, 500) ?: DEFAULT_MAX_BATCHES_PER_CHUNK
+        val batchSize = args.getOptionValues("collect-batch-size")?.firstOrNull()?.toIntOrNull()?.coerceIn(1, 200) ?: DEFAULT_BATCH_SIZE
         val pauseDelayMs = args.getOptionValues("collect-pause-ms")?.firstOrNull()?.toLongOrNull()?.coerceIn(0L, 60_000L) ?: 2_500L
         val maxPauseCycles = args.getOptionValues("collect-max-pause-cycles")?.firstOrNull()?.toIntOrNull()?.coerceIn(1, 10_000) ?: 240
+        val maxTotalProductiveBatches = args.getOptionValues("collect-max-session-batches")?.firstOrNull()?.toIntOrNull()?.coerceIn(1, 500) ?: DEFAULT_MAX_SESSION_PRODUCTIVE_BATCHES
+        val maxTotalNetworkCalls = args.getOptionValues("collect-max-session-network-calls")?.firstOrNull()?.toIntOrNull()?.coerceIn(1, 5_000) ?: DEFAULT_MAX_SESSION_NETWORK_CALLS
 
         // Start asynchronously in the SAME process so the web server and ChallengerCacheWarmer run normally
         startOrResumeGuarded(
@@ -122,6 +171,8 @@ class OvernightCohortCollectorRunner(
             batchSize = batchSize,
             pauseDelayMs = pauseDelayMs,
             maxPauseCycles = maxPauseCycles,
+            maxTotalProductiveBatches = maxTotalProductiveBatches,
+            maxTotalNetworkCalls = maxTotalNetworkCalls,
             async = true
         )
     }
@@ -159,15 +210,49 @@ class OvernightCohortCollectorRunner(
      * Guarded same-process start/resume entrypoint.
      * Ensures at most one collector job runs at a time (in-process [AtomicBoolean] + Redis lock)
      * inside the same backend JVM sharing [com.pride.summoner_searcher_api.service.RiotApiRateLimiter].
+     *
+     * Initializes session-level hard caps ([maxTotalProductiveBatches] and [maxTotalNetworkCalls])
+     * that periodic auto-resume ticks ([scheduledAutoResumeTick]) NEVER reset.
      */
     fun startOrResumeGuarded(
         region: String = "euw1",
         targetPatch: String? = null,
-        maxBatches: Int = 20,
-        batchSize: Int = 25,
+        maxBatches: Int = DEFAULT_MAX_BATCHES_PER_CHUNK,
+        batchSize: Int = DEFAULT_BATCH_SIZE,
         pauseDelayMs: Long = 2_500L,
         maxPauseCycles: Int = 240,
+        maxTotalProductiveBatches: Int = DEFAULT_MAX_SESSION_PRODUCTIVE_BATCHES,
+        maxTotalNetworkCalls: Int = DEFAULT_MAX_SESSION_NETWORK_CALLS,
+        seedPuuids: List<String> = emptyList(),
         async: Boolean = true
+    ): CohortCollectorStatusDto {
+        return startOrResumeInternal(
+            region = region,
+            targetPatch = targetPatch,
+            maxBatches = maxBatches,
+            batchSize = batchSize,
+            pauseDelayMs = pauseDelayMs,
+            maxPauseCycles = maxPauseCycles,
+            maxTotalProductiveBatches = maxTotalProductiveBatches,
+            maxTotalNetworkCalls = maxTotalNetworkCalls,
+            seedPuuids = seedPuuids,
+            async = async,
+            isAutoResume = false
+        )
+    }
+
+    private fun startOrResumeInternal(
+        region: String,
+        targetPatch: String?,
+        maxBatches: Int,
+        batchSize: Int,
+        pauseDelayMs: Long,
+        maxPauseCycles: Int,
+        maxTotalProductiveBatches: Int,
+        maxTotalNetworkCalls: Int,
+        seedPuuids: List<String> = emptyList(),
+        async: Boolean,
+        isAutoResume: Boolean
     ): CohortCollectorStatusDto {
         val normalizedRegion = region.lowercase().trim()
         val cleanPatch = targetPatch?.trim()?.takeIf { it.isNotBlank() }
@@ -178,11 +263,23 @@ class OvernightCohortCollectorRunner(
         if (!cohortBenchmarkService.isValidPatchOrNull(cleanPatch)) {
             return buildInvalidParamStatus(normalizedRegion, cleanPatch, "Invalid patch format '$cleanPatch' (expected major.minor).")
         }
+        if (seedPuuids.size > CohortBenchmarkService.MAX_EXPLICIT_SEED_PUUIDS ||
+            seedPuuids.any { !cohortBenchmarkService.isValidCandidatePuuid(it) }
+        ) {
+            return buildInvalidParamStatus(
+                normalizedRegion,
+                cleanPatch,
+                "Invalid seedPuuid parameter (max ${CohortBenchmarkService.MAX_EXPLICIT_SEED_PUUIDS} non-blank PUUIDs of length <= ${CohortBenchmarkService.MAX_CANDIDATE_PUUID_LENGTH} without whitespace or commas)."
+            )
+        }
+        val cleanSeedPuuids = if (isAutoResume) emptyList() else cohortBenchmarkService.sanitizeSeedPuuids(seedPuuids)
 
         val coercedMaxBatches = maxBatches.coerceIn(1, 500)
         val coercedBatchSize = batchSize.coerceIn(1, 200)
         val coercedPauseMs = pauseDelayMs.coerceIn(0L, 60_000L)
         val coercedMaxPauseCycles = maxPauseCycles.coerceIn(1, 10_000)
+        val coercedMaxSessionBatches = maxTotalProductiveBatches.coerceIn(1, 500)
+        val coercedMaxSessionNetworkCalls = maxTotalNetworkCalls.coerceIn(1, 5_000)
 
         if (!running.compareAndSet(false, true)) {
             return getStatus(
@@ -209,10 +306,57 @@ class OvernightCohortCollectorRunner(
             )
         }
 
+        val existingCheckpoint = try {
+            cohortBenchmarkService.getCollectorCheckpoint(normalizedRegion, cleanPatch)
+        } catch (e: Exception) {
+            cohortBenchmarkService.releaseCollectorProcessLock(normalizedRegion)
+            running.set(false)
+            throw e
+        }
+        if (cleanSeedPuuids.isNotEmpty()) {
+            val checkpointForSeedCap = try {
+                val baseCheckpoint = existingCheckpoint
+                    ?: if (cleanPatch != null) {
+                        cohortBenchmarkService.getCollectorCheckpoint(normalizedRegion, null)
+                    } else {
+                        null
+                    }
+                val stalePatchAdvance = cohortBenchmarkService.isCheckpointStalePatchAdvance(
+                    region = normalizedRegion,
+                    existingCheckpoint = baseCheckpoint,
+                    requestedPatch = cleanPatch
+                )
+                if (cohortBenchmarkService.wouldExceedPendingQueueCap(
+                        existingCheckpoint = baseCheckpoint,
+                        seedPuuids = cleanSeedPuuids,
+                        checkpointStalePatchAdvance = stalePatchAdvance
+                    )
+                ) {
+                    baseCheckpoint to true
+                } else {
+                    baseCheckpoint to false
+                }
+            } catch (e: Exception) {
+                cohortBenchmarkService.releaseCollectorProcessLock(normalizedRegion)
+                running.set(false)
+                throw e
+            }
+            if (checkpointForSeedCap.second) {
+                cohortBenchmarkService.releaseCollectorProcessLock(normalizedRegion)
+                running.set(false)
+                return buildInvalidParamStatus(
+                    region = normalizedRegion,
+                    targetPatch = cleanPatch ?: checkpointForSeedCap.first?.targetPatch,
+                    note = "Explicit seedPuuid list would exceed pending queue cap (${CohortBenchmarkService.MAX_CHECKPOINT_PENDING_PUUIDS}); refusing before mutation.",
+                    checkpoint = checkpointForSeedCap.first
+                )
+            }
+        }
+
         stopRequested.set(false)
         overnightSessionArmed.set(true)
         activeRegion = normalizedRegion
-        activeTargetPatch = cleanPatch
+        activeTargetPatch = cleanPatch ?: existingCheckpoint?.targetPatch ?: activeTargetPatch
         activeBatchIndex = 0
         productiveBatchesCompleted = 0
         pauseCyclesCount = 0
@@ -221,7 +365,20 @@ class OvernightCohortCollectorRunner(
         maxPauseCyclesConfigured = coercedMaxPauseCycles
         batchSizeConfigured = coercedBatchSize
         pauseDelayMsConfigured = coercedPauseMs
+        if (!isAutoResume) {
+            sessionProductiveBatchesCompleted = 0
+            maxSessionProductiveBatchesConfigured = coercedMaxSessionBatches
+            sessionBaselineNetworkCalls = existingCheckpoint?.totalNetworkCallsMade ?: 0
+            sessionNetworkCallsMade = 0
+            maxSessionNetworkCallsConfigured = coercedMaxSessionNetworkCalls
+            resetAndRecordSessionStartMemorySample()
+        } else if (existingCheckpoint != null) {
+            sessionNetworkCallsMade = (existingCheckpoint.totalNetworkCallsMade - sessionBaselineNetworkCalls).coerceAtLeast(0)
+        }
         lastRunStartedAt = Instant.ofEpochMilli(timeProvider.now())
+
+        val remainingSessionBatches = (maxSessionProductiveBatchesConfigured - sessionProductiveBatchesCompleted).coerceAtLeast(0)
+        val effectiveChunkMaxBatches = minOf(coercedMaxBatches, remainingSessionBatches)
 
         if (async) {
             scope.launch {
@@ -229,10 +386,11 @@ class OvernightCohortCollectorRunner(
                     executeResumableRun(
                         region = normalizedRegion,
                         targetPatch = cleanPatch,
-                        maxBatches = coercedMaxBatches,
+                        maxBatches = effectiveChunkMaxBatches,
                         batchSize = coercedBatchSize,
                         pauseDelayMs = coercedPauseMs,
-                        maxPauseCycles = coercedMaxPauseCycles
+                        maxPauseCycles = coercedMaxPauseCycles,
+                        seedPuuids = cleanSeedPuuids
                     )
                 } catch (e: Exception) {
                     logger.error("[OvernightCollector] Error during same-process background collector run for {}", normalizedRegion, e)
@@ -254,10 +412,11 @@ class OvernightCohortCollectorRunner(
                     executeResumableRun(
                         region = normalizedRegion,
                         targetPatch = cleanPatch,
-                        maxBatches = coercedMaxBatches,
+                        maxBatches = effectiveChunkMaxBatches,
                         batchSize = coercedBatchSize,
                         pauseDelayMs = coercedPauseMs,
-                        maxPauseCycles = coercedMaxPauseCycles
+                        maxPauseCycles = coercedMaxPauseCycles,
+                        seedPuuids = cleanSeedPuuids
                     )
                 }
             } finally {
@@ -269,7 +428,7 @@ class OvernightCohortCollectorRunner(
                 region = normalizedRegion,
                 targetPatch = cleanPatch ?: finalCheckpoint?.targetPatch,
                 action = "COMPLETED_SYNCHRONOUS_RUN",
-                customMessage = "Completed synchronous guarded collector run in same process (stopReason=${finalCheckpoint?.lastStopReason ?: "NONE"}, productiveBatches=$productiveBatchesCompleted/$coercedMaxBatches, pauseCycles=$pauseCyclesCount)."
+                customMessage = "Completed synchronous guarded collector run in same process (stopReason=${finalCheckpoint?.lastStopReason ?: "NONE"}, productiveBatches=$productiveBatchesCompleted/$coercedMaxBatches, sessionBatches=$sessionProductiveBatchesCompleted/$maxSessionProductiveBatchesConfigured, sessionNetworkCalls=$sessionNetworkCallsMade/$maxSessionNetworkCallsConfigured, pauseCycles=$pauseCyclesCount)."
             )
         }
     }
@@ -277,22 +436,68 @@ class OvernightCohortCollectorRunner(
     /**
      * Periodic same-process auto-resume tick for armed overnight sessions.
      * If an overnight run paused for a long rate-limit window (`PAUSED_COOLDOWN_BUDGET_REACHED_RESUMABLE`)
-     * or finished a batch chunk (`BATCH_BUDGET_REACHED_RESUMABLE`) while target cells and candidates remain,
-     * automatically resumes from the Redis checkpoint once `readyForLowPriorityNetworkCollection` is true.
+     * or finished a batch chunk (`BATCH_BUDGET_REACHED_RESUMABLE`) while target cells and candidates remain
+     * AND session-level hard caps ([maxSessionProductiveBatchesConfigured], [maxSessionNetworkCallsConfigured])
+     * have not been reached, automatically resumes from the checkpoint once `readyForLowPriorityNetworkCollection` is true.
      */
     @org.springframework.scheduling.annotation.Scheduled(
         fixedDelayString = "\${cohort.collector.auto-resume-interval-ms:30000}",
         initialDelayString = "\${cohort.collector.auto-resume-initial-delay-ms:30000}"
     )
     fun scheduledAutoResumeTick() {
+        observePassivePostGcMemorySampleIfEligible()
         checkAndAutoResumeOvernightSession(async = true)
     }
 
     fun checkAndAutoResumeOvernightSession(async: Boolean = true): CohortCollectorStatusDto? {
         if (!overnightSessionArmed.get() || running.get() || stopRequested.get()) {
+            observePassivePostGcMemorySampleIfEligible()
             return null
         }
         val region = activeRegion
+        val currentCheckpoint = cohortBenchmarkService.getCollectorCheckpoint(region, activeTargetPatch)
+        if (currentCheckpoint != null) {
+            sessionNetworkCallsMade = (currentCheckpoint.totalNetworkCallsMade - sessionBaselineNetworkCalls).coerceAtLeast(0)
+            if (currentCheckpoint.lastStopReason in TERMINAL_STOP_REASONS) {
+                overnightSessionArmed.set(false)
+                recordSessionEndPreGcMemorySampleIfNeeded(sessionProductiveBatchesCompleted, sessionNetworkCallsMade)
+                logger.info(
+                    "[OvernightCollector] Disarming auto-resume for region={} patch={}: checkpoint has terminal stopReason={}.",
+                    region, activeTargetPatch ?: "auto-cached", currentCheckpoint.lastStopReason
+                )
+                return null
+            }
+        }
+        if (sessionProductiveBatchesCompleted >= maxSessionProductiveBatchesConfigured ||
+            sessionNetworkCallsMade >= maxSessionNetworkCallsConfigured
+        ) {
+            overnightSessionArmed.set(false)
+            val capReason = if (sessionNetworkCallsMade >= maxSessionNetworkCallsConfigured) {
+                STOP_REASON_SESSION_NETWORK_CALL_CAP
+            } else {
+                STOP_REASON_SESSION_BATCH_CAP
+            }
+            if (currentCheckpoint != null && currentCheckpoint.lastStopReason != capReason) {
+                cohortBenchmarkService.saveCollectorCheckpoint(
+                    currentCheckpoint.copy(
+                        sessionProductiveBatchesCompleted = sessionProductiveBatchesCompleted,
+                        maxSessionProductiveBatches = maxSessionProductiveBatchesConfigured,
+                        sessionNetworkCallsMade = sessionNetworkCallsMade,
+                        maxSessionNetworkCalls = maxSessionNetworkCallsConfigured,
+                        lastStopReason = capReason,
+                        updatedAt = Instant.ofEpochMilli(timeProvider.now())
+                    )
+                )
+            }
+            recordSessionEndPreGcMemorySampleIfNeeded(sessionProductiveBatchesCompleted, sessionNetworkCallsMade)
+            logger.info(
+                "[OvernightCollector] Disarming auto-resume for region={} patch={}: session hard cap reached ({}, sessionBatches={}/{}, sessionNetworkCalls={}/{}).",
+                region, activeTargetPatch ?: "auto-cached", capReason,
+                sessionProductiveBatchesCompleted, maxSessionProductiveBatchesConfigured,
+                sessionNetworkCallsMade, maxSessionNetworkCallsConfigured
+            )
+            return null
+        }
         val liveSnap = cohortBenchmarkService.getLiveRateLimitVerification(region)
         if (!liveSnap.readyForLowPriorityNetworkCollection) {
             return null
@@ -302,17 +507,22 @@ class OvernightCohortCollectorRunner(
             return null
         }
         logger.info(
-            "[OvernightCollector] Auto-resuming armed overnight session for region={} patch={} after cooldown/memory/batch window.",
-            region, activeTargetPatch ?: "auto-cached"
+            "[OvernightCollector] Auto-resuming armed overnight session for region={} patch={} after cooldown/memory/batch window (sessionBatches={}/{}, sessionNetworkCalls={}/{}).",
+            region, activeTargetPatch ?: "auto-cached",
+            sessionProductiveBatchesCompleted, maxSessionProductiveBatchesConfigured,
+            sessionNetworkCallsMade, maxSessionNetworkCallsConfigured
         )
-        return startOrResumeGuarded(
+        return startOrResumeInternal(
             region = region,
             targetPatch = activeTargetPatch,
             maxBatches = maxBatchesConfigured,
             batchSize = batchSizeConfigured,
             pauseDelayMs = pauseDelayMsConfigured,
             maxPauseCycles = maxPauseCyclesConfigured,
-            async = async
+            maxTotalProductiveBatches = maxSessionProductiveBatchesConfigured,
+            maxTotalNetworkCalls = maxSessionNetworkCallsConfigured,
+            async = async,
+            isAutoResume = true
         )
     }
 
@@ -346,6 +556,7 @@ class OvernightCohortCollectorRunner(
                     )
                 )
             }
+            recordSessionEndPreGcMemorySampleIfNeeded(sessionProductiveBatchesCompleted, sessionNetworkCallsMade)
         }
 
         return getStatus(
@@ -380,8 +591,10 @@ class OvernightCohortCollectorRunner(
             return buildInvalidParamStatus(normalizedRegion, cleanPatch, "Invalid patch format '$cleanPatch' (expected major.minor).")
         }
 
+        observePassivePostGcMemorySampleIfEligible()
+        val (sessionSeries, sessionDelta) = getSessionMemorySeriesAndDeltaSnapshot()
         val verification = cohortBenchmarkService.getLiveRateLimitVerification(normalizedRegion)
-        val memoryHeadroom = cohortBenchmarkService.getMemoryHeadroomSnapshot(allowGcHintOnPressure = true)
+        val memoryHeadroom = cohortBenchmarkService.getMemoryHeadroomSnapshot(allowGcHintOnPressure = false)
         val checkpoint = cohortBenchmarkService.getCollectorCheckpoint(normalizedRegion, cleanPatch)
             ?: if (cleanPatch == null && activeTargetPatch != null) {
                 cohortBenchmarkService.getCollectorCheckpoint(normalizedRegion, activeTargetPatch)
@@ -392,9 +605,9 @@ class OvernightCohortCollectorRunner(
         val isRunning = running.get() && activeRegion == normalizedRegion
         val isArmed = overnightSessionArmed.get() && activeRegion == normalizedRegion
         val defaultMsg = when {
-            isRunning -> "Collector is running in-process (productiveBatches=$productiveBatchesCompleted/$maxBatchesConfigured, pauseCycles=$pauseCyclesCount)."
-            isArmed && checkpoint != null -> "Collector paused in-process awaiting cooldown auto-resume (lastStopReason=${checkpoint.lastStopReason}, cellsPassing=${checkpoint.cellsPassingQualityGate}/${checkpoint.targetCellsCount})."
-            checkpoint != null -> "Collector idle in-process (lastStopReason=${checkpoint.lastStopReason}, cellsPassing=${checkpoint.cellsPassingQualityGate}/${checkpoint.targetCellsCount})."
+            isRunning -> "Collector is running in-process (productiveBatches=$productiveBatchesCompleted/$maxBatchesConfigured, sessionBatches=$sessionProductiveBatchesCompleted/$maxSessionProductiveBatchesConfigured, sessionNetworkCalls=$sessionNetworkCallsMade/$maxSessionNetworkCallsConfigured, pauseCycles=$pauseCyclesCount)."
+            isArmed && checkpoint != null -> "Collector paused in-process awaiting cooldown auto-resume (lastStopReason=${checkpoint.lastStopReason}, sessionBatches=$sessionProductiveBatchesCompleted/$maxSessionProductiveBatchesConfigured, sessionNetworkCalls=$sessionNetworkCallsMade/$maxSessionNetworkCallsConfigured, cellsPassing=${checkpoint.cellsPassingQualityGate}/${checkpoint.targetCellsCount})."
+            checkpoint != null -> "Collector idle in-process (lastStopReason=${checkpoint.lastStopReason}, sessionBatches=$sessionProductiveBatchesCompleted/$maxSessionProductiveBatchesConfigured, sessionNetworkCalls=$sessionNetworkCallsMade/$maxSessionNetworkCallsConfigured, cellsPassing=${checkpoint.cellsPassingQualityGate}/${checkpoint.targetCellsCount})."
             else -> "Collector idle in-process; no checkpoint recorded yet for region '$normalizedRegion'."
         }
 
@@ -415,11 +628,17 @@ class OvernightCohortCollectorRunner(
             maxPauseCyclesConfigured = maxPauseCyclesConfigured,
             batchSizeConfigured = batchSizeConfigured,
             pauseDelayMsConfigured = pauseDelayMsConfigured,
+            sessionProductiveBatchesCompleted = sessionProductiveBatchesCompleted,
+            maxSessionProductiveBatchesConfigured = maxSessionProductiveBatchesConfigured,
+            sessionNetworkCallsMade = sessionNetworkCallsMade,
+            maxSessionNetworkCallsConfigured = maxSessionNetworkCallsConfigured,
             lastRunStartedAt = lastRunStartedAt,
             lastRunCompletedAt = lastRunCompletedAt,
             rateLimitVerification = verification,
             memoryHeadroom = memoryHeadroom,
-            checkpoint = checkpoint
+            checkpoint = checkpoint,
+            sessionMemorySeries = sessionSeries,
+            sessionMemoryDelta = sessionDelta
         )
     }
 
@@ -518,14 +737,18 @@ class OvernightCohortCollectorRunner(
     suspend fun executeResumableRun(
         region: String = "euw1",
         targetPatch: String? = null,
-        maxBatches: Int = 20,
-        batchSize: Int = 25,
+        maxBatches: Int = DEFAULT_MAX_BATCHES_PER_CHUNK,
+        batchSize: Int = DEFAULT_BATCH_SIZE,
         pauseDelayMs: Long = 2_500L,
-        maxPauseCycles: Int = 240
+        maxPauseCycles: Int = 240,
+        seedPuuids: List<String> = emptyList()
     ): CohortCollectorCheckpointDto? {
         logger.info(
-            "[OvernightCollector] Starting same-process resumable LOW-priority cohort collector: region={}, patch={}, maxProductiveBatches={}, maxPauseCycles={}, batchSize={}, maxGamesPerPlayer={}",
-            region, targetPatch ?: "auto-cached", maxBatches, maxPauseCycles, batchSize, CohortBenchmarkCellDto.DEFAULT_MAX_GAMES_PER_PLAYER
+            "[OvernightCollector] Starting same-process resumable LOW-priority cohort collector: region={}, patch={}, maxProductiveBatches={}, maxSessionBatches={}/{}, maxSessionNetworkCalls={}/{}, maxPauseCycles={}, batchSize={}, maxGamesPerPlayer={}",
+            region, targetPatch ?: "auto-cached", maxBatches,
+            sessionProductiveBatchesCompleted, maxSessionProductiveBatchesConfigured,
+            sessionNetworkCallsMade, maxSessionNetworkCallsConfigured,
+            maxPauseCycles, batchSize, CohortBenchmarkCellDto.DEFAULT_MAX_GAMES_PER_PLAYER
         )
 
         var lastCheckpoint: CohortCollectorCheckpointDto? = null
@@ -535,6 +758,10 @@ class OvernightCohortCollectorRunner(
                 val existing = lastCheckpoint ?: cohortBenchmarkService.getCollectorCheckpoint(region, targetPatch)
                 if (existing != null) {
                     val stopped = existing.copy(
+                        sessionProductiveBatchesCompleted = sessionProductiveBatchesCompleted,
+                        maxSessionProductiveBatches = maxSessionProductiveBatchesConfigured,
+                        sessionNetworkCallsMade = sessionNetworkCallsMade,
+                        maxSessionNetworkCalls = maxSessionNetworkCallsConfigured,
                         lastStopReason = "STOPPED_BY_OPERATOR",
                         updatedAt = Instant.ofEpochMilli(timeProvider.now())
                     )
@@ -545,6 +772,37 @@ class OvernightCohortCollectorRunner(
                 break
             }
 
+            if (sessionProductiveBatchesCompleted >= maxSessionProductiveBatchesConfigured ||
+                sessionNetworkCallsMade >= maxSessionNetworkCallsConfigured
+            ) {
+                overnightSessionArmed.set(false)
+                val capReason = if (sessionNetworkCallsMade >= maxSessionNetworkCallsConfigured) {
+                    STOP_REASON_SESSION_NETWORK_CALL_CAP
+                } else {
+                    STOP_REASON_SESSION_BATCH_CAP
+                }
+                val existing = lastCheckpoint ?: cohortBenchmarkService.getCollectorCheckpoint(region, targetPatch ?: activeTargetPatch)
+                if (existing != null && existing.lastStopReason != capReason) {
+                    val capped = existing.copy(
+                        sessionProductiveBatchesCompleted = sessionProductiveBatchesCompleted,
+                        maxSessionProductiveBatches = maxSessionProductiveBatchesConfigured,
+                        sessionNetworkCallsMade = sessionNetworkCallsMade,
+                        maxSessionNetworkCalls = maxSessionNetworkCallsConfigured,
+                        lastStopReason = capReason,
+                        updatedAt = Instant.ofEpochMilli(timeProvider.now())
+                    )
+                    cohortBenchmarkService.saveCollectorCheckpoint(capped)
+                    lastCheckpoint = capped
+                }
+                logger.info(
+                    "[OvernightCollector] Stopping before batch {}: session hard cap reached ({}, sessionBatches={}/{}, sessionNetworkCalls={}/{}).",
+                    productiveBatchesCompleted + 1, capReason,
+                    sessionProductiveBatchesCompleted, maxSessionProductiveBatchesConfigured,
+                    sessionNetworkCallsMade, maxSessionNetworkCallsConfigured
+                )
+                break
+            }
+
             activeBatchIndex = productiveBatchesCompleted + 1
             cohortBenchmarkService.refreshCollectorProcessLock(region)
 
@@ -552,14 +810,49 @@ class OvernightCohortCollectorRunner(
                 ?: cohortBenchmarkService.getCollectorCheckpoint(region, targetPatch ?: activeTargetPatch)?.processedPuuids?.size
                 ?: 0
 
-            val checkpoint = cohortBenchmarkService.runResumableLowPriorityCollectorBatch(
-                region = region,
-                targetPatch = targetPatch ?: lastCheckpoint?.targetPatch,
-                maxPlayersPerBatch = batchSize,
-                maxGamesPerPlayer = CohortBenchmarkCellDto.DEFAULT_MAX_GAMES_PER_PLAYER,
-                shouldStop = { stopRequested.get() }
-            )
+            val checkpoint = try {
+                cohortBenchmarkService.runResumableLowPriorityCollectorBatch(
+                    region = region,
+                    targetPatch = targetPatch ?: lastCheckpoint?.targetPatch,
+                    seedPuuids = if (productiveBatchesCompleted == 0) seedPuuids else emptyList(),
+                    maxPlayersPerBatch = batchSize,
+                    maxGamesPerPlayer = CohortBenchmarkCellDto.DEFAULT_MAX_GAMES_PER_PLAYER,
+                    maxSessionNetworkCalls = maxSessionNetworkCallsConfigured,
+                    sessionBaselineNetworkCalls = sessionBaselineNetworkCalls,
+                    sessionProductiveBatchesBeforeBatch = sessionProductiveBatchesCompleted,
+                    maxSessionProductiveBatches = maxSessionProductiveBatchesConfigured,
+                    shouldStop = { stopRequested.get() }
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                overnightSessionArmed.set(false)
+                val existing = lastCheckpoint ?: cohortBenchmarkService.getCollectorCheckpoint(region, targetPatch ?: activeTargetPatch)
+                if (existing != null) {
+                    sessionNetworkCallsMade = (existing.totalNetworkCallsMade - sessionBaselineNetworkCalls).coerceAtLeast(0)
+                    val aborted = existing.copy(
+                        sessionProductiveBatchesCompleted = sessionProductiveBatchesCompleted,
+                        maxSessionProductiveBatches = maxSessionProductiveBatchesConfigured,
+                        sessionNetworkCallsMade = sessionNetworkCallsMade,
+                        maxSessionNetworkCalls = maxSessionNetworkCallsConfigured,
+                        lastStopReason = STOP_REASON_SESSION_ERROR_ABORT,
+                        updatedAt = Instant.ofEpochMilli(timeProvider.now())
+                    )
+                    cohortBenchmarkService.saveCollectorCheckpoint(aborted)
+                    lastCheckpoint = aborted
+                }
+                recordBatchEndMemorySample(
+                    batchIndex = sessionProductiveBatchesCompleted + 1,
+                    totalRiotNetworkCalls = sessionNetworkCallsMade
+                )
+                logger.error(
+                    "[OvernightCollector] Aborting chunk and disarming auto-resume due to exception on batch {}: region={}, patch={}, error={}",
+                    productiveBatchesCompleted + 1, region, targetPatch ?: activeTargetPatch ?: "auto-cached", e.message
+                )
+                break
+            }
             lastCheckpoint = checkpoint
+            sessionNetworkCallsMade = (checkpoint.totalNetworkCallsMade - sessionBaselineNetworkCalls).coerceAtLeast(0)
             if (activeTargetPatch == null && checkpoint.targetPatch != null) {
                 activeTargetPatch = checkpoint.targetPatch
             }
@@ -568,12 +861,20 @@ class OvernightCohortCollectorRunner(
                 in TERMINAL_STOP_REASONS -> {
                     if (checkpoint.processedPuuids.size > processedBeforeBatch) {
                         productiveBatchesCompleted++
+                        sessionProductiveBatchesCompleted++
                         consecutivePauseCycles = 0
                     }
+                    recordBatchEndMemorySample(
+                        batchIndex = sessionProductiveBatchesCompleted.coerceAtLeast(1),
+                        totalRiotNetworkCalls = sessionNetworkCallsMade
+                    )
                     overnightSessionArmed.set(false)
                     logger.info(
-                        "[OvernightCollector] Stopping cleanly (terminal): productiveBatches={}/{}, pauseCycles={}, reason={}",
-                        productiveBatchesCompleted, maxBatches, pauseCyclesCount, checkpoint.lastStopReason
+                        "[OvernightCollector] Stopping cleanly (terminal): productiveBatches={}/{}, sessionBatches={}/{}, sessionNetworkCalls={}/{}, pauseCycles={}, reason={}",
+                        productiveBatchesCompleted, maxBatches,
+                        sessionProductiveBatchesCompleted, maxSessionProductiveBatchesConfigured,
+                        sessionNetworkCallsMade, maxSessionNetworkCallsConfigured,
+                        pauseCyclesCount, checkpoint.lastStopReason
                     )
                     break
                 }
@@ -586,11 +887,17 @@ class OvernightCohortCollectorRunner(
                     pauseCyclesCount++
                     consecutivePauseCycles++
                     logger.info(
-                        "[OvernightCollector] Paused without consuming productive batch budget (productiveBatches={}/{}, consecutivePause={}/{}, totalPauses={}, reason={})",
-                        productiveBatchesCompleted, maxBatches, consecutivePauseCycles, maxPauseCycles, pauseCyclesCount, checkpoint.lastStopReason
+                        "[OvernightCollector] Paused without consuming productive batch budget (productiveBatches={}/{}, sessionBatches={}/{}, consecutivePause={}/{}, totalPauses={}, reason={})",
+                        productiveBatchesCompleted, maxBatches,
+                        sessionProductiveBatchesCompleted, maxSessionProductiveBatchesConfigured,
+                        consecutivePauseCycles, maxPauseCycles, pauseCyclesCount, checkpoint.lastStopReason
                     )
                     if (consecutivePauseCycles >= maxPauseCycles) {
                         val cooldownCheckpoint = checkpoint.copy(
+                            sessionProductiveBatchesCompleted = sessionProductiveBatchesCompleted,
+                            maxSessionProductiveBatches = maxSessionProductiveBatchesConfigured,
+                            sessionNetworkCallsMade = sessionNetworkCallsMade,
+                            maxSessionNetworkCalls = maxSessionNetworkCallsConfigured,
                             lastStopReason = "PAUSED_COOLDOWN_BUDGET_REACHED_RESUMABLE",
                             updatedAt = Instant.ofEpochMilli(timeProvider.now())
                         )
@@ -609,19 +916,278 @@ class OvernightCohortCollectorRunner(
                 }
                 else -> {
                     productiveBatchesCompleted++
+                    sessionProductiveBatchesCompleted++
                     consecutivePauseCycles = 0
+                    recordBatchEndMemorySample(
+                        batchIndex = sessionProductiveBatchesCompleted,
+                        totalRiotNetworkCalls = sessionNetworkCallsMade
+                    )
                     logger.info(
-                        "[OvernightCollector] Completed productive batch {}/{}: region={}, patch={}, cellsPassing={}/{}, processedPuuids={}, pendingCandidates={}, networkCalls={}, stopReason={}",
-                        productiveBatchesCompleted, maxBatches, checkpoint.region, checkpoint.targetPatch ?: "NONE",
+                        "[OvernightCollector] Completed productive batch {}/{} (sessionBatches={}/{}, sessionNetworkCalls={}/{}): region={}, patch={}, cellsPassing={}/{}, processedPuuids={}, pendingCandidates={}, networkCalls={}, stopReason={}",
+                        productiveBatchesCompleted, maxBatches,
+                        sessionProductiveBatchesCompleted, maxSessionProductiveBatchesConfigured,
+                        sessionNetworkCallsMade, maxSessionNetworkCallsConfigured,
+                        checkpoint.region, checkpoint.targetPatch ?: "NONE",
                         checkpoint.cellsPassingQualityGate, checkpoint.targetCellsCount,
                         checkpoint.processedPuuids.size, checkpoint.pendingCandidatePuuids.size,
                         checkpoint.totalNetworkCallsMade, checkpoint.lastStopReason
                     )
+                    if (sessionProductiveBatchesCompleted >= maxSessionProductiveBatchesConfigured ||
+                        sessionNetworkCallsMade >= maxSessionNetworkCallsConfigured
+                    ) {
+                        overnightSessionArmed.set(false)
+                        val capReason = if (sessionNetworkCallsMade >= maxSessionNetworkCallsConfigured) {
+                            STOP_REASON_SESSION_NETWORK_CALL_CAP
+                        } else {
+                            STOP_REASON_SESSION_BATCH_CAP
+                        }
+                        if (checkpoint.lastStopReason != capReason) {
+                            val cappedCheckpoint = checkpoint.copy(
+                                sessionProductiveBatchesCompleted = sessionProductiveBatchesCompleted,
+                                maxSessionProductiveBatches = maxSessionProductiveBatchesConfigured,
+                                sessionNetworkCallsMade = sessionNetworkCallsMade,
+                                maxSessionNetworkCalls = maxSessionNetworkCallsConfigured,
+                                lastStopReason = capReason,
+                                updatedAt = Instant.ofEpochMilli(timeProvider.now())
+                            )
+                            cohortBenchmarkService.saveCollectorCheckpoint(cappedCheckpoint)
+                            lastCheckpoint = cappedCheckpoint
+                        }
+                        logger.info(
+                            "[OvernightCollector] Disarming and stopping after productive batch {}: session hard cap reached ({}, sessionBatches={}/{}, sessionNetworkCalls={}/{}).",
+                            productiveBatchesCompleted, capReason,
+                            sessionProductiveBatchesCompleted, maxSessionProductiveBatchesConfigured,
+                            sessionNetworkCallsMade, maxSessionNetworkCallsConfigured
+                        )
+                        break
+                    }
                 }
             }
         }
+        if (!overnightSessionArmed.get()) {
+            recordSessionEndPreGcMemorySampleIfNeeded(
+                batchIndex = sessionProductiveBatchesCompleted,
+                totalRiotNetworkCalls = sessionNetworkCallsMade
+            )
+        }
         return lastCheckpoint
     }
+
+    private fun resetAndRecordSessionStartMemorySample() {
+        val raw = cohortBenchmarkService.sampleRawMemoryStats()
+        val nowMs = timeProvider.now()
+        synchronized(sessionMemoryLock) {
+            sessionBatchEndMemoryPoints.clear()
+            sessionEndPreGcMemoryPoint = null
+            sessionEndPostGcMemoryPoint = null
+            oldGenGcCountAtSessionEndPreGc = null
+            val startPt = buildSessionMemoryPoint(
+                raw = raw,
+                phase = MEMORY_PHASE_SESSION_START,
+                batchIndex = 0,
+                totalRiotNetworkCalls = 0,
+                timestampEpochMs = nowMs
+            )
+            sessionStartMemoryPoint = startPt
+            sessionPeakMemoryPoint = startPt.copy(phase = MEMORY_PHASE_SESSION_PEAK)
+        }
+    }
+
+    internal fun recordBatchEndMemorySample(batchIndex: Int, totalRiotNetworkCalls: Int) {
+        val raw = cohortBenchmarkService.sampleRawMemoryStats()
+        val nowMs = timeProvider.now()
+        synchronized(sessionMemoryLock) {
+            if (sessionStartMemoryPoint == null) return
+            val batchPt = buildSessionMemoryPoint(
+                raw = raw,
+                phase = MEMORY_PHASE_BATCH_END,
+                batchIndex = batchIndex,
+                totalRiotNetworkCalls = totalRiotNetworkCalls,
+                timestampEpochMs = nowMs
+            )
+            sessionBatchEndMemoryPoints.addLast(batchPt)
+            if (isHigherOrEqualPeak(batchPt, sessionPeakMemoryPoint)) {
+                sessionPeakMemoryPoint = batchPt.copy(phase = MEMORY_PHASE_SESSION_PEAK)
+            }
+            trimBatchEndRingBufferLocked()
+        }
+    }
+
+    internal fun recordSessionEndPreGcMemorySampleIfNeeded(batchIndex: Int, totalRiotNetworkCalls: Int) {
+        synchronized(sessionMemoryLock) {
+            if (sessionStartMemoryPoint == null || sessionEndPreGcMemoryPoint != null) return
+            val raw = cohortBenchmarkService.sampleRawMemoryStats()
+            val nowMs = timeProvider.now()
+            val endPreGcPt = buildSessionMemoryPoint(
+                raw = raw,
+                phase = MEMORY_PHASE_SESSION_END_PRE_GC,
+                batchIndex = batchIndex,
+                totalRiotNetworkCalls = totalRiotNetworkCalls,
+                timestampEpochMs = nowMs
+            )
+            sessionEndPreGcMemoryPoint = endPreGcPt
+            oldGenGcCountAtSessionEndPreGc = raw.oldGenGcCount
+            if (isHigherOrEqualPeak(endPreGcPt, sessionPeakMemoryPoint)) {
+                sessionPeakMemoryPoint = endPreGcPt.copy(phase = MEMORY_PHASE_SESSION_PEAK)
+            }
+            trimBatchEndRingBufferLocked()
+        }
+    }
+
+    internal fun observePassivePostGcMemorySampleIfEligible() {
+        synchronized(sessionMemoryLock) {
+            val preGcPt = sessionEndPreGcMemoryPoint ?: return
+            if (sessionEndPostGcMemoryPoint != null) return
+            val baselineOldGenGc = oldGenGcCountAtSessionEndPreGc ?: return
+            val raw = cohortBenchmarkService.sampleRawMemoryStats()
+            if (raw.oldGenGcCount > baselineOldGenGc) {
+                val nowMs = timeProvider.now()
+                val endPostGcPt = buildSessionMemoryPoint(
+                    raw = raw,
+                    phase = MEMORY_PHASE_SESSION_END_POST_GC,
+                    batchIndex = preGcPt.batchIndex,
+                    totalRiotNetworkCalls = preGcPt.totalRiotNetworkCalls,
+                    timestampEpochMs = nowMs
+                )
+                sessionEndPostGcMemoryPoint = endPostGcPt
+                if (isHigherOrEqualPeak(endPostGcPt, sessionPeakMemoryPoint)) {
+                    sessionPeakMemoryPoint = endPostGcPt.copy(phase = MEMORY_PHASE_SESSION_PEAK)
+                }
+                trimBatchEndRingBufferLocked()
+            }
+        }
+    }
+
+    private fun trimBatchEndRingBufferLocked() {
+        val reservedNonBatchPoints = (if (sessionStartMemoryPoint != null) 1 else 0) +
+            (if (sessionPeakMemoryPoint != null) 1 else 0) +
+            (if (sessionEndPreGcMemoryPoint != null) 1 else 0) +
+            (if (sessionEndPostGcMemoryPoint != null) 1 else 0)
+        val maxBatchEndPoints = (MAX_SESSION_MEMORY_POINTS - reservedNonBatchPoints).coerceAtLeast(0)
+        while (sessionBatchEndMemoryPoints.size > maxBatchEndPoints) {
+            sessionBatchEndMemoryPoints.removeFirst()
+        }
+    }
+
+    private fun isHigherOrEqualPeak(
+        candidate: CollectorSessionMemoryPointDto,
+        currentPeak: CollectorSessionMemoryPointDto?
+    ): Boolean {
+        if (currentPeak == null) return true
+        return if (candidate.cgroupCurrentMiB > 0.0 || currentPeak.cgroupCurrentMiB > 0.0) {
+            if (candidate.cgroupCurrentMiB != currentPeak.cgroupCurrentMiB) {
+                candidate.cgroupCurrentMiB > currentPeak.cgroupCurrentMiB
+            } else {
+                candidate.heapUsedMiB >= currentPeak.heapUsedMiB
+            }
+        } else {
+            candidate.heapUsedMiB >= currentPeak.heapUsedMiB
+        }
+    }
+
+    private fun getSessionMemorySeriesAndDeltaSnapshot(): Pair<List<CollectorSessionMemoryPointDto>, CollectorSessionMemoryDeltaDto?> {
+        synchronized(sessionMemoryLock) {
+            val startPt = sessionStartMemoryPoint ?: return emptyList<CollectorSessionMemoryPointDto>() to null
+            val peakPt = sessionPeakMemoryPoint ?: startPt.copy(phase = MEMORY_PHASE_SESSION_PEAK)
+            val preGcPt = sessionEndPreGcMemoryPoint
+            val postGcPt = sessionEndPostGcMemoryPoint
+
+            val series = buildList {
+                add(startPt)
+                addAll(sessionBatchEndMemoryPoints)
+                add(peakPt)
+                if (preGcPt != null) add(preGcPt)
+                if (postGcPt != null) add(postGcPt)
+            }.take(MAX_SESSION_MEMORY_POINTS)
+
+            val delta = CollectorSessionMemoryDeltaDto(
+                postGcCaptured = postGcPt != null,
+                startAnonMiB = startPt.cgroupAnonMiB,
+                peakCurrentMiB = peakPt.cgroupCurrentMiB,
+                endPreGcAnonMiB = preGcPt?.cgroupAnonMiB,
+                endPostGcAnonMiB = postGcPt?.cgroupAnonMiB,
+                totalRetainedAnonPreGcMiB = preGcPt?.let { round2(it.cgroupAnonMiB - startPt.cgroupAnonMiB) },
+                totalRetainedAnonPostGcMiB = postGcPt?.let { round2(it.cgroupAnonMiB - startPt.cgroupAnonMiB) },
+                reclaimedByEndFullGcMiB = if (preGcPt != null && postGcPt != null) {
+                    round2(preGcPt.heapCommittedMiB - postGcPt.heapCommittedMiB)
+                } else {
+                    null
+                },
+                deltaHeapUsedPreGcMiB = preGcPt?.let { round2(it.heapUsedMiB - startPt.heapUsedMiB) },
+                deltaHeapCommittedPreGcMiB = preGcPt?.let { round2(it.heapCommittedMiB - startPt.heapCommittedMiB) },
+                deltaNativeAnonResidualPreGcMiB = preGcPt?.let { round2(it.nativeAnonResidualMiB - startPt.nativeAnonResidualMiB) },
+                deltaHeapUsedPostGcMiB = postGcPt?.let { round2(it.heapUsedMiB - startPt.heapUsedMiB) },
+                deltaHeapCommittedPostGcMiB = postGcPt?.let { round2(it.heapCommittedMiB - startPt.heapCommittedMiB) },
+                deltaMetaspaceCommittedMiB = postGcPt?.let { round2(it.metaspaceCommittedMiB - startPt.metaspaceCommittedMiB) },
+                deltaNativeAnonResidualPostGcMiB = postGcPt?.let { round2(it.nativeAnonResidualMiB - startPt.nativeAnonResidualMiB) }
+            )
+            return series to delta
+        }
+    }
+
+    private fun buildSessionMemoryPoint(
+        raw: RawMemorySample,
+        phase: String,
+        batchIndex: Int,
+        totalRiotNetworkCalls: Int,
+        timestampEpochMs: Long
+    ): CollectorSessionMemoryPointDto {
+        val safeHeapUsed = raw.jvmHeapUsedBytes.coerceAtLeast(0L)
+        val safeHeapCommitted = raw.jvmHeapCommittedBytes.coerceAtLeast(safeHeapUsed)
+        val safeHeapUnusedCommitted = (safeHeapCommitted - safeHeapUsed).coerceAtLeast(0L)
+        val safeMetaspaceUsed = raw.jvmMetaspaceUsedBytes.coerceAtLeast(0L)
+        val safeMetaspaceCommitted = raw.jvmMetaspaceCommittedBytes.coerceAtLeast(safeMetaspaceUsed)
+        val safeDirectUsed = raw.directBufferUsedBytes.coerceAtLeast(0L)
+        val safeCgroupCurrent = raw.cgroupMemoryCurrentBytes?.coerceAtLeast(0L) ?: 0L
+        val safeCgroupPeak = raw.cgroupMemoryPeakBytes?.takeIf { it > 0L }
+        val safeCgroupAnon = raw.cgroupAnonBytes?.coerceAtLeast(0L) ?: 0L
+        val safeCgroupFile = raw.cgroupFileCacheBytes?.coerceAtLeast(0L) ?: 0L
+
+        val cgroupCurrentMiB = bytesToMiB(safeCgroupCurrent)
+        val cgroupPeakMiB = safeCgroupPeak?.let { bytesToMiB(it) }
+        val cgroupAnonMiB = bytesToMiB(safeCgroupAnon)
+        val cgroupFileCacheMiB = bytesToMiB(safeCgroupFile)
+        val heapUsedMiB = bytesToMiB(safeHeapUsed)
+        val heapCommittedMiB = bytesToMiB(safeHeapCommitted)
+        val heapUnusedCommittedMiB = bytesToMiB(safeHeapUnusedCommitted)
+        val metaspaceUsedMiB = bytesToMiB(safeMetaspaceUsed)
+        val metaspaceCommittedMiB = bytesToMiB(safeMetaspaceCommitted)
+        val directBuffersUsedMiB = bytesToMiB(safeDirectUsed)
+
+        val nativeResidualMiB = if (safeCgroupCurrent > 0L) {
+            round2((cgroupCurrentMiB - heapCommittedMiB - metaspaceCommittedMiB - directBuffersUsedMiB).coerceAtLeast(0.0))
+        } else {
+            0.0
+        }
+        val nativeAnonResidualMiB = if (safeCgroupAnon > 0L) {
+            round2((cgroupAnonMiB - heapCommittedMiB - metaspaceCommittedMiB - directBuffersUsedMiB).coerceAtLeast(0.0))
+        } else {
+            0.0
+        }
+
+        return CollectorSessionMemoryPointDto(
+            phase = phase,
+            batchIndex = batchIndex,
+            totalRiotNetworkCalls = totalRiotNetworkCalls,
+            timestampEpochMs = timestampEpochMs,
+            cgroupCurrentMiB = cgroupCurrentMiB,
+            cgroupPeakMiB = cgroupPeakMiB,
+            cgroupAnonMiB = cgroupAnonMiB,
+            cgroupFileCacheMiB = cgroupFileCacheMiB,
+            heapUsedMiB = heapUsedMiB,
+            heapCommittedMiB = heapCommittedMiB,
+            heapUnusedCommittedMiB = heapUnusedCommittedMiB,
+            metaspaceUsedMiB = metaspaceUsedMiB,
+            metaspaceCommittedMiB = metaspaceCommittedMiB,
+            directBuffersUsedMiB = directBuffersUsedMiB,
+            nativeResidualMiB = nativeResidualMiB,
+            nativeAnonResidualMiB = nativeAnonResidualMiB
+        )
+    }
+
+    private fun bytesToMiB(bytes: Long): Double = round2(bytes.toDouble() / BYTES_PER_MIB)
+
+    private fun round2(value: Double): Double = (value * 100.0).roundToLong() / 100.0
 
     private fun computeEffectivePauseWaitMs(
         region: String,
@@ -655,7 +1221,8 @@ class OvernightCohortCollectorRunner(
     private fun buildInvalidParamStatus(
         region: String,
         targetPatch: String?,
-        note: String
+        note: String,
+        checkpoint: CohortCollectorCheckpointDto? = null
     ): CohortCollectorStatusDto {
         return CohortCollectorStatusDto(
             region = region,
@@ -688,7 +1255,7 @@ class OvernightCohortCollectorRunner(
                 readyForLowPriorityNetworkCollection = false
             ),
             memoryHeadroom = cohortBenchmarkService.getMemoryHeadroomSnapshot(allowGcHintOnPressure = false),
-            checkpoint = null
+            checkpoint = checkpoint
         )
     }
 }
