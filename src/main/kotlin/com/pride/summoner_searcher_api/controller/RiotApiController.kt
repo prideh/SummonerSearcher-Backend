@@ -30,7 +30,8 @@ class RiotApiController(
     private val summonerProfileService: SummonerProfileService,
     private val redisCacheService: com.pride.summoner_searcher_api.service.RedisCacheService,
     private val cohortBenchmarkService: com.pride.summoner_searcher_api.service.CohortBenchmarkService? = null,
-    private val overnightCohortCollectorRunner: com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner? = null
+    private val overnightCohortCollectorRunner: com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner? = null,
+    private val liveStatusService: com.pride.summoner_searcher_api.service.LiveStatusService? = null
 ) {
 
     /**
@@ -135,6 +136,21 @@ class RiotApiController(
         }
 
         ResponseEntity.ok(liveGame)
+    }
+
+    /**
+     * Batched lightweight live-game status check for player cards / leaderboard rows.
+     * Uses 90s TTL in-memory cache, single-flight deduplication, concurrency cap, and memory guard.
+     */
+    @org.springframework.web.bind.annotation.PostMapping("/live-status/batch")
+    fun getBatchLiveStatuses(
+        @org.springframework.web.bind.annotation.RequestBody request: com.pride.summoner_searcher_api.dto.LiveStatusBatchRequest
+    ): ResponseEntity<com.pride.summoner_searcher_api.dto.LiveStatusBatchResponse> = runBlocking {
+        val service = liveStatusService
+            ?: return@runBlocking ResponseEntity.ok(
+                com.pride.summoner_searcher_api.dto.LiveStatusBatchResponse(emptyMap())
+            )
+        ResponseEntity.ok(service.getBatchLiveStatuses(request.players))
     }
 
     /**

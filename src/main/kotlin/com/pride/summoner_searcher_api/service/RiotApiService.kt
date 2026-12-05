@@ -1839,4 +1839,75 @@ class RiotApiService @org.springframework.beans.factory.annotation.Autowired con
 
         return@coroutineScope gameInfo.copy(participants = enrichedParticipants)
     }
+
+    sealed class ActiveGameProbeResult {
+        data class Live(
+            val gameMode: String?,
+            val queueId: Long?,
+            val gameStartTime: Long?
+        ) : ActiveGameProbeResult()
+
+        data object Offline : ActiveGameProbeResult()
+        data class RateLimited(val retryAfterMs: Long) : ActiveGameProbeResult()
+        data object Unknown : ActiveGameProbeResult()
+    }
+
+    /**
+     * Lightweight Spectator-V5 active-game probe for live-badge status checks.
+     * Does NOT fan out to participant rank lookups, uses LOW priority with maxRetries=0,
+     * and distinguishes 404 (Offline) from 429 (RateLimited) and transient failures (Unknown).
+     */
+    suspend fun probeActiveGameStatus(puuid: String, region: String): ActiveGameProbeResult {
+        val normalizedRegion = region.trim().lowercase()
+        if (puuid.isBlank() || normalizedRegion.isBlank()) {
+            return ActiveGameProbeResult.Unknown
+        }
+        val platformBaseUrl = "https://$normalizedRegion.api.riotgames.com"
+        val uri = "$platformBaseUrl/lol/spectator/v5/active-games/by-summoner/{puuid}"
+        val notFound = java.util.concurrent.atomic.AtomicBoolean(false)
+        val failureReason = java.util.concurrent.atomic.AtomicReference<String?>(null)
+
+        return try {
+            val gameInfo = executeRateLimitedCall(
+                region = normalizedRegion,
+                priority = ApiPriority.LOW,
+                endpointKey = "spectator-v5-active-game",
+                maxRetries = 0,
+                failureReasonHolder = failureReason,
+                suppressThrowOnZeroRetryFailure = true
+            ) {
+                try {
+                    riotRestClient.get()
+                        .uri(uri, puuid)
+                        .retrieve()
+                        .toEntity(CurrentGameInfo::class.java)
+                } catch (_: HttpClientErrorException.NotFound) {
+                    notFound.set(true)
+                    null
+                }
+            }
+
+            when {
+                gameInfo != null -> ActiveGameProbeResult.Live(
+                    gameMode = gameInfo.gameMode,
+                    queueId = gameInfo.gameQueueConfigId,
+                    gameStartTime = gameInfo.gameStartTime
+                )
+                notFound.get() -> ActiveGameProbeResult.Offline
+                failureReason.get() == "HTTP_429_TOO_MANY_REQUESTS" ->
+                    ActiveGameProbeResult.RateLimited(RiotApiRateLimiter.SERVICE_429_MIN_BACKOFF_MS)
+                else -> ActiveGameProbeResult.Unknown
+            }
+        } catch (e: HttpClientErrorException.NotFound) {
+            ActiveGameProbeResult.Offline
+        } catch (e: HttpClientErrorException.TooManyRequests) {
+            val retrySec = e.responseHeaders?.getFirst("Retry-After")?.toLongOrNull()
+            val waitMs = if (retrySec != null) (retrySec * 1000L) + 100L else RiotApiRateLimiter.SERVICE_429_MIN_BACKOFF_MS
+            ActiveGameProbeResult.RateLimited(waitMs)
+        } catch (e: Exception) {
+            logger.debug("Live status probe failed for {} in {}: {}", puuid, normalizedRegion, e.message)
+            ActiveGameProbeResult.Unknown
+        }
+    }
 }
+

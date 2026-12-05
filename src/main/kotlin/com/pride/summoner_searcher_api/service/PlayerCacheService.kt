@@ -1452,6 +1452,16 @@ class PlayerCacheService(
         }
     }
 
+    fun findCachedPuuidByRiotId(region: String, summonerName: String, tagLine: String): String? {
+        val trimmedName = summonerName.trim()
+        val trimmedTag = tagLine.trim()
+        if (trimmedName.isEmpty() || trimmedTag.isEmpty()) return null
+        val key = normalizeRiotIdKey(region, trimmedName, trimmedTag)
+        return synchronized(riotIdIndexLock) {
+            riotIdToPuuidIndex[key]?.puuid
+        }
+    }
+
     private fun cacheMatchesBatch(entries: Map<String, MatchDto>, expiration: Duration) {
         if (entries.isEmpty()) return
         if (redisCacheService.canPipelineBatchWrites()) {
