@@ -32,7 +32,8 @@ class RiotApiController(
     private val cohortBenchmarkService: com.pride.summoner_searcher_api.service.CohortBenchmarkService? = null,
     private val overnightCohortCollectorRunner: com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner? = null,
     private val liveStatusService: com.pride.summoner_searcher_api.service.LiveStatusService? = null,
-    private val leaderboardEnrichmentService: com.pride.summoner_searcher_api.service.LeaderboardEnrichmentService? = null
+    private val leaderboardEnrichmentService: com.pride.summoner_searcher_api.service.LeaderboardEnrichmentService? = null,
+    private val playerCacheService: com.pride.summoner_searcher_api.service.PlayerCacheService? = null
 ) {
 
     /**
@@ -48,6 +49,13 @@ class RiotApiController(
         if (challengerLeague == null || challengerLeague.entries.isEmpty()) {
             return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE).build()
         }
+        val mappingsToPreseed = challengerLeague.entries.mapNotNull { entry ->
+            val gn = entry.gameName?.trim()?.takeIf { it.isNotEmpty() }
+            val tl = entry.tagLine?.trim()?.takeIf { it.isNotEmpty() }
+            val puuid = entry.puuid?.trim()?.takeIf { it.isNotEmpty() }
+            if (gn != null && tl != null && puuid != null) Triple(gn, tl, puuid) else null
+        }
+        playerCacheService?.preseedRiotIdMappings(region, mappingsToPreseed)
         return ResponseEntity.ok(challengerLeague)
     }
 
@@ -92,6 +100,7 @@ class RiotApiController(
         @PathVariable tagLine: String,
         @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") refresh: Boolean = false,
         @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") progressive: Boolean = false,
+        @org.springframework.web.bind.annotation.RequestParam(required = false) puuid: String? = null,
         @CurrentUser user: User?
     ): ResponseEntity<SummonerProfileDto?> = runBlocking {
         val summonerProfile = summonerProfileService.getSummonerProfile(
@@ -99,7 +108,8 @@ class RiotApiController(
             summonerName = summonerName,
             tagLine = tagLine,
             explicitRefresh = refresh,
-            progressive = progressive
+            progressive = progressive,
+            puuidHint = puuid
         )
 
         // If the summoner was found and we have a logged-in user, add the search to the user's recent search history.

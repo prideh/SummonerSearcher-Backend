@@ -1432,6 +1432,44 @@ class PlayerCacheService(
         }
     }
 
+    internal fun resolveKnownPuuidForRiotId(region: String, summonerName: String, tagLine: String): String? {
+        val trimmedName = summonerName.trim()
+        val trimmedTag = tagLine.trim()
+        if (trimmedName.isEmpty() || trimmedTag.isEmpty()) return null
+        val key = normalizeRiotIdKey(region, trimmedName, trimmedTag)
+        val entry = synchronized(riotIdIndexLock) { riotIdToPuuidIndex[key] } ?: return null
+        val ageMs = timeProvider.now() - entry.ownerVerifiedAtMs
+        if (ageMs < 0L || ageMs >= MAX_UNVERIFIED_OWNER_SWR_AGE.toMillis()) {
+            evictRiotIdMapping(region, trimmedName, trimmedTag, entry.puuid)
+            return null
+        }
+        return entry.puuid
+    }
+
+    internal fun preseedRiotIdMappings(region: String, entries: List<Triple<String, String, String>>) {
+        if (entries.isEmpty()) return
+        val nowMs = timeProvider.now()
+        synchronized(riotIdIndexLock) {
+            for ((rawName, rawTag, rawPuuid) in entries) {
+                val cleanName = rawName.trim()
+                val cleanTag = rawTag.trim()
+                val cleanPuuid = rawPuuid.trim()
+                if (cleanName.isEmpty() || cleanTag.isEmpty() || cleanPuuid.isEmpty()) continue
+                val key = normalizeRiotIdKey(region, cleanName, cleanTag)
+                val existing = riotIdToPuuidIndex[key]
+                if (existing != null && existing.puuid == cleanPuuid && (nowMs - existing.ownerVerifiedAtMs) < MAX_UNVERIFIED_OWNER_SWR_AGE.toMillis()) {
+                    continue
+                }
+                riotIdToPuuidIndex.remove(key)
+                while (riotIdToPuuidIndex.size >= MAX_RIOT_ID_INDEX_ENTRIES) {
+                    val eldestKey = riotIdToPuuidIndex.entries.firstOrNull()?.key ?: break
+                    riotIdToPuuidIndex.remove(eldestKey)
+                }
+                riotIdToPuuidIndex[key] = RiotIdMappingEntry(puuid = cleanPuuid, ownerVerifiedAtMs = nowMs)
+            }
+        }
+    }
+
     private fun evictAllRiotIdMappingsForPuuid(region: String, puuid: String) {
         val normalizedRegionPrefix = "${region.lowercase().trim()}|"
         synchronized(riotIdIndexLock) {
@@ -1509,11 +1547,12 @@ class PlayerCacheService(
 
         val cacheKey = getProfileCacheKey(entry.puuid, region)
         val cachedProfile = redisCacheService.get(cacheKey, SummonerProfileDto::class.java)
-        if (cachedProfile == null ||
-            cachedProfile.puuid != entry.puuid ||
+        if (cachedProfile == null || !isProfileReadyForImmediateServe(cachedProfile)) {
+            return ImmediateProfileLookupResult(served = false)
+        }
+        if (cachedProfile.puuid != entry.puuid ||
             !cachedProfile.gameName.orEmpty().trim().equals(trimmedName, ignoreCase = true) ||
-            !cachedProfile.tagLine.orEmpty().trim().equals(trimmedTag, ignoreCase = true) ||
-            !isProfileReadyForImmediateServe(cachedProfile)
+            !cachedProfile.tagLine.orEmpty().trim().equals(trimmedTag, ignoreCase = true)
         ) {
             evictRiotIdMapping(region, trimmedName, trimmedTag, entry.puuid)
             return ImmediateProfileLookupResult(served = false)
@@ -2181,7 +2220,11 @@ class PlayerCacheService(
             var recent20BackfillCount = 0
             var skippedOlderBackfillCount = 0
             val perDtoBytesCache = java.util.IdentityHashMap<MatchDto, Long>()
-            val (initLiveDtos, initLiveBytes) = measureDistinctLiveMatchDtos(perDtoBytesCache, cachedProfile?.recentMatches)
+            val (initLiveDtos, initLiveBytes) = if (isProgressiveColdFastPath) {
+                0 to 0L
+            } else {
+                measureDistinctLiveMatchDtos(perDtoBytesCache, cachedProfile?.recentMatches)
+            }
             var peakLiveMatchDtos = initLiveDtos
             var peakCrossChunkRetainedMatchDtos = initLiveDtos
             var peakLiveMatchJsonBytes = initLiveBytes
@@ -2337,29 +2380,31 @@ class PlayerCacheService(
                     }
                 }
 
-                val (currentLiveDtos, currentLiveBytes) = measureDistinctLiveMatchDtos(
-                    perDtoBytesCache,
-                    cachedMatchesMap.values,
-                    fetchedMatches,
-                    fetchedById.values,
-                    resolvedMatchesById.values,
-                    matchesForParticipantIndexing,
-                    cachedProfile?.recentMatches
-                )
-                if (currentLiveDtos > peakLiveMatchDtos) {
-                    peakLiveMatchDtos = currentLiveDtos
-                }
-                if (currentLiveBytes > peakLiveMatchJsonBytes) {
-                    peakLiveMatchJsonBytes = currentLiveBytes
-                }
-                val (currentCrossChunkDtos, _) = measureDistinctLiveMatchDtos(
-                    perDtoBytesCache,
-                    resolvedMatchesById.values,
-                    matchesForParticipantIndexing,
-                    cachedProfile?.recentMatches
-                )
-                if (currentCrossChunkDtos > peakCrossChunkRetainedMatchDtos) {
-                    peakCrossChunkRetainedMatchDtos = currentCrossChunkDtos
+                if (!isProgressiveColdFastPath) {
+                    val (currentLiveDtos, currentLiveBytes) = measureDistinctLiveMatchDtos(
+                        perDtoBytesCache,
+                        cachedMatchesMap.values,
+                        fetchedMatches,
+                        fetchedById.values,
+                        resolvedMatchesById.values,
+                        matchesForParticipantIndexing,
+                        cachedProfile?.recentMatches
+                    )
+                    if (currentLiveDtos > peakLiveMatchDtos) {
+                        peakLiveMatchDtos = currentLiveDtos
+                    }
+                    if (currentLiveBytes > peakLiveMatchJsonBytes) {
+                        peakLiveMatchJsonBytes = currentLiveBytes
+                    }
+                    val (currentCrossChunkDtos, _) = measureDistinctLiveMatchDtos(
+                        perDtoBytesCache,
+                        resolvedMatchesById.values,
+                        matchesForParticipantIndexing,
+                        cachedProfile?.recentMatches
+                    )
+                    if (currentCrossChunkDtos > peakCrossChunkRetainedMatchDtos) {
+                        peakCrossChunkRetainedMatchDtos = currentCrossChunkDtos
+                    }
                 }
 
                 processedCount += chunk.size
@@ -2489,9 +2534,11 @@ class PlayerCacheService(
                 }
             }
 
-            lastRefreshPeakRetainedMatchDtos.set(peakLiveMatchDtos)
-            lastRefreshPeakCrossChunkRetainedMatchDtos.set(peakCrossChunkRetainedMatchDtos)
-            lastRefreshPeakLiveMatchJsonBytes.set(peakLiveMatchJsonBytes)
+            if (!isProgressiveColdFastPath) {
+                lastRefreshPeakRetainedMatchDtos.set(peakLiveMatchDtos)
+                lastRefreshPeakCrossChunkRetainedMatchDtos.set(peakCrossChunkRetainedMatchDtos)
+                lastRefreshPeakLiveMatchJsonBytes.set(peakLiveMatchJsonBytes)
+            }
 
             val validMatchIds = ArrayList<String>(
                 foldedSet.size.coerceAtMost(DurablePlayerSeasonStatsDto.MAX_TRACKED_SEASON_MATCH_IDS)

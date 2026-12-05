@@ -135,4 +135,111 @@ class ProgressiveProfileTest {
         assertEquals(45, completedProfile!!.totalMatches)
         coVerify(atLeast = 1) { riotApiService.fetchMatchIdsWithOutcomeSince(puuid, "euw1", any()) }
     }
+
+    @Test
+    fun `progressive fast path skips measureDistinctLiveMatchDtos while background backfill records telemetry`() = runBlocking {
+        val redisMap = ConcurrentHashMap<String, String>()
+        val valueOps = mockk<ValueOperations<String, String>>(relaxed = true)
+        every { valueOps.set(any(), any(), any<Duration>()) } answers { redisMap[firstArg()] = secondArg() }
+        every { valueOps.setIfAbsent(any(), any(), any<Duration>()) } answers { redisMap.putIfAbsent(firstArg(), secondArg()) == null }
+        every { valueOps.get(any()) } answers { redisMap[firstArg()] }
+        val stringRedisTemplate = mockk<StringRedisTemplate>(relaxed = true)
+        every { stringRedisTemplate.opsForValue() } returns valueOps
+        every { stringRedisTemplate.delete(any<String>()) } answers { redisMap.remove(firstArg()) != null }
+        val redisCacheService = RedisCacheService(stringRedisTemplate, objectMapper)
+
+        val riotApiService = mockk<RiotApiService>()
+        val indexedPlayerRepository = mockk<IndexedPlayerRepository>(relaxed = true)
+        val puuid = "test-skip-measure-puuid"
+        val top20Ids = (1..20).map { "EUW1_M_$it" }
+        val all30Ids = (1..30).map { "EUW1_M_$it" }
+
+        coEvery { riotApiService.getSummonerByPuuid(puuid, "euw1") } returns SummonerDto("s1", puuid, 300L, 1)
+        coEvery { riotApiService.fetchLeagueRank(puuid, "euw1") } returns mockk<LeagueEntryDto>(relaxed = true)
+        coEvery { riotApiService.getMatchIdsByPuuid(puuid, "euw1", 420, any(), null, 20, 0) } returns top20Ids
+        coEvery { riotApiService.fetchMatchIdsWithOutcomeSince(puuid, "euw1", any()) } returns RiotApiService.MatchIdsPaginationOutcome(
+            matchIds = all30Ids,
+            pagesFetched = 1,
+            exhaustedCleanly = true,
+            stoppedOnPageFailure = false,
+            hitSafetyCap = false
+        )
+        coEvery { riotApiService.getMatchById(any(), "euw1") } answers { buildMatch(firstArg(), puuid) }
+
+        val service = PlayerCacheService(
+            redisCacheService = redisCacheService,
+            riotApiService = riotApiService,
+            indexedPlayerRepository = indexedPlayerRepository,
+            objectMapper = objectMapper
+        )
+
+        val initial = service.getPlayerProfile(puuid, "euw1", "SkipMeasure", "EUW", progressive = true)
+        assertNotNull(initial)
+        assertTrue(initial!!.seasonBackfillPending)
+        assertEquals(0L, service.getDiscoveryAndSeasonWriteTelemetry()["lastRefreshPeakLiveMatchJsonBytes"])
+
+        var completed = false
+        repeat(40) {
+            delay(50)
+            val cached = service.getCachedProfile(puuid, "euw1")
+            if (cached != null && !cached.seasonBackfillPending && cached.totalMatches == 30) {
+                completed = true
+                return@repeat
+            }
+        }
+        assertTrue(completed)
+        assertTrue((service.getDiscoveryAndSeasonWriteTelemetry()["lastRefreshPeakLiveMatchJsonBytes"] ?: 0L) > 0L)
+    }
+
+    @Test
+    fun `preseeded Riot ID mapping skips Account-V1 on cold click and falls back cleanly if stale`() = runBlocking {
+        val redisMap = ConcurrentHashMap<String, String>()
+        val valueOps = mockk<ValueOperations<String, String>>(relaxed = true)
+        every { valueOps.set(any(), any(), any<Duration>()) } answers { redisMap[firstArg()] = secondArg() }
+        every { valueOps.setIfAbsent(any(), any(), any<Duration>()) } answers { redisMap.putIfAbsent(firstArg(), secondArg()) == null }
+        every { valueOps.get(any()) } answers { redisMap[firstArg()] }
+        val stringRedisTemplate = mockk<StringRedisTemplate>(relaxed = true)
+        every { stringRedisTemplate.opsForValue() } returns valueOps
+        every { stringRedisTemplate.delete(any<String>()) } answers { redisMap.remove(firstArg()) != null }
+        val redisCacheService = RedisCacheService(stringRedisTemplate, objectMapper)
+
+        val riotApiService = mockk<RiotApiService>()
+        val indexedPlayerRepository = mockk<IndexedPlayerRepository>(relaxed = true)
+        val playerCacheService = PlayerCacheService(
+            redisCacheService = redisCacheService,
+            riotApiService = riotApiService,
+            indexedPlayerRepository = indexedPlayerRepository,
+            objectMapper = objectMapper
+        )
+        val profileService = SummonerProfileService(riotApiService, playerCacheService)
+
+        val preseededPuuid = "preseeded-puuid-1"
+        playerCacheService.preseedRiotIdMappings("na1", listOf(Triple("Strompest", "TTKAE", preseededPuuid)))
+
+        coEvery { riotApiService.getSummonerByPuuid(preseededPuuid, "na1") } returns SummonerDto("s1", preseededPuuid, 400L, 1)
+        coEvery { riotApiService.fetchLeagueRank(preseededPuuid, "na1") } returns mockk<LeagueEntryDto>(relaxed = true)
+        coEvery { riotApiService.getMatchIdsByPuuid(preseededPuuid, "na1", 420, any(), null, 20, 0) } returns listOf("NA1_1")
+        coEvery { riotApiService.getMatchById("NA1_1", "na1") } returns buildMatch("NA1_1", preseededPuuid)
+
+        val coldHit = profileService.getSummonerProfile("na1", "Strompest", "TTKAE", progressive = true)
+        assertNotNull(coldHit)
+        assertEquals(preseededPuuid, coldHit!!.puuid)
+        coVerify(exactly = 0) { riotApiService.getAccountByRiotId("Strompest", "TTKAE", "na1") }
+
+        // Stale PUUID hint 404s on shard -> evicts and falls back to Account-V1
+        val stalePuuid = "stale-puuid"
+        val realPuuid = "real-puuid"
+        playerCacheService.preseedRiotIdMappings("na1", listOf(Triple("Renamed", "NA1", stalePuuid)))
+        coEvery { riotApiService.getSummonerByPuuid(stalePuuid, "na1") } returns null
+        coEvery { riotApiService.getAccountByRiotId("Renamed", "NA1", "na1") } returns com.pride.summoner_searcher_api.dto.AccountDto(realPuuid, "Renamed", "NA1")
+        coEvery { riotApiService.getSummonerByPuuid(realPuuid, "na1") } returns SummonerDto("s2", realPuuid, 200L, 2)
+        coEvery { riotApiService.fetchLeagueRank(realPuuid, "na1") } returns null
+        coEvery { riotApiService.getMatchIdsByPuuid(realPuuid, "na1", 420, any(), null, 20, 0) } returns listOf("NA1_2")
+        coEvery { riotApiService.getMatchById("NA1_2", "na1") } returns buildMatch("NA1_2", realPuuid)
+
+        val fallbackProfile = profileService.getSummonerProfile("na1", "Renamed", "NA1", progressive = true)
+        assertNotNull(fallbackProfile)
+        assertEquals(realPuuid, fallbackProfile!!.puuid)
+        coVerify(exactly = 1) { riotApiService.getAccountByRiotId("Renamed", "NA1", "na1") }
+    }
 }

@@ -282,6 +282,14 @@ class LiveStatusService(
                 val resolvedPuuid = account?.puuid?.trim()?.takeIf { it.isNotEmpty() }
                 if (resolvedPuuid != null) {
                     putCachedRiotId(riotIdKey, resolvedPuuid, timeProvider.now() + RIOT_ID_TTL_MS)
+                    playerCacheService?.recordVerifiedRiotIdOwner(
+                        region = region,
+                        queriedName = trimmedName,
+                        queriedTag = trimmedTag,
+                        canonicalName = account.gameName,
+                        canonicalTag = account.tagLine,
+                        verifiedPuuid = resolvedPuuid
+                    )
                 }
                 resolvedPuuid
             } finally {

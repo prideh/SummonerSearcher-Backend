@@ -27,7 +27,8 @@ class SummonerProfileService(
         summonerName: String,
         tagLine: String,
         explicitRefresh: Boolean = false,
-        progressive: Boolean = false
+        progressive: Boolean = false,
+        puuidHint: String? = null
     ): SummonerProfileDto? {
         // Fast-path: serve ready fresh/stale/cooldown-guarded cached profiles without a blocking Account-V1 RTT.
         val immediate = playerCacheService.resolveImmediateCachedProfileByRiotId(
@@ -40,6 +41,27 @@ class SummonerProfileService(
             return immediate.profile?.let { profile ->
                 profile.copy(recentMatches = profile.recentMatches?.take(20))
             }
+        }
+
+        // Cold/hinted fast-path: if a PUUID hint or <30m Riot-ID->PUUID mapping is known, skip Account-V1 on the
+        // critical path; if the shard lookup returns null/404, evict the stale mapping and fall back to Account-V1.
+        val candidatePuuid = puuidHint?.trim()?.takeIf { it.isNotBlank() }
+            ?: if (!explicitRefresh) playerCacheService.resolveKnownPuuidForRiotId(region, summonerName, tagLine) else null
+        if (candidatePuuid != null) {
+            val hintedProfile = playerCacheService.getPlayerProfile(
+                puuid = candidatePuuid,
+                region = region,
+                summonerName = summonerName,
+                tagLine = tagLine,
+                explicitRefresh = explicitRefresh,
+                progressive = progressive
+            )
+            if (hintedProfile != null) {
+                return hintedProfile.copy(
+                    recentMatches = hintedProfile.recentMatches?.take(20)
+                )
+            }
+            playerCacheService.evictRiotIdMapping(region, summonerName, tagLine, candidatePuuid)
         }
 
         // Step 1: Get the global account PUUID from the Riot ID when cold, refreshing past cooldown, or past 30m owner-auth window.
