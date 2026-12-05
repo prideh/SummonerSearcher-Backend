@@ -31,7 +31,7 @@ class RestClientConfig {
             connectTimeoutMillis: Int = 30000
         ): org.springframework.http.client.ReactorNettyClientRequestFactory {
             val provider = reactor.netty.resources.ConnectionProvider.builder("riot-api-pool")
-                .maxConnections(24)
+                .maxConnections(12)
                 .pendingAcquireMaxCount(64)
                 .maxIdleTime(java.time.Duration.ofSeconds(10))
                 .maxLifeTime(java.time.Duration.ofSeconds(50))

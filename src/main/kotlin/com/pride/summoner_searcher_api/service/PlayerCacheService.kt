@@ -72,7 +72,7 @@ class PlayerCacheService(
     private val riotIdToPuuidIndex = LinkedHashMap<String, RiotIdMappingEntry>()
     private val verifiedRedisOnlyLock = Any()
     private val verifiedCompleteRedisOnlySeasons = LinkedHashMap<String, VerifiedRedisSeasonMarker>()
-    private val backgroundRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(64))
+    private val backgroundRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(16))
 
     // Global & per-match concurrency/cooldown guards for opt-in legacy MatchDto Role Quest backfill
     private val legacyBackfillMutex = Mutex()
@@ -140,7 +140,7 @@ class PlayerCacheService(
     companion object {
         private const val RECENT_MATCHES_LIMIT = 20
         private const val CHUNK_SIZE = 50
-        private const val MAX_CONCURRENT_MATCH_FETCHES_PER_REFRESH = 20
+        private const val MAX_CONCURRENT_MATCH_FETCHES_PER_REFRESH = 8
         const val MAX_RIOT_ID_INDEX_ENTRIES = 512
         const val MAX_REDIS_ONLY_VERIFIED_SEASONS = 64
         const val MAX_REDIS_ONLY_EXCLUDED_IDS = 64
