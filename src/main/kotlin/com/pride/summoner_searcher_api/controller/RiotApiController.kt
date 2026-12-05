@@ -31,7 +31,8 @@ class RiotApiController(
     private val redisCacheService: com.pride.summoner_searcher_api.service.RedisCacheService,
     private val cohortBenchmarkService: com.pride.summoner_searcher_api.service.CohortBenchmarkService? = null,
     private val overnightCohortCollectorRunner: com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner? = null,
-    private val liveStatusService: com.pride.summoner_searcher_api.service.LiveStatusService? = null
+    private val liveStatusService: com.pride.summoner_searcher_api.service.LiveStatusService? = null,
+    private val leaderboardEnrichmentService: com.pride.summoner_searcher_api.service.LeaderboardEnrichmentService? = null
 ) {
 
     /**
@@ -48,6 +49,19 @@ class RiotApiController(
             return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE).build()
         }
         return ResponseEntity.ok(challengerLeague)
+    }
+
+    /**
+     * Cache-only batched enrichment for visible leaderboard rows (0 Riot API calls).
+     */
+    @org.springframework.web.bind.annotation.PostMapping("/leaderboards/challenger/{region}/enrichment/batch")
+    fun getLeaderboardEnrichmentBatch(
+        @PathVariable region: String,
+        @org.springframework.web.bind.annotation.RequestBody request: com.pride.summoner_searcher_api.dto.LeaderboardEnrichmentBatchRequest
+    ): ResponseEntity<com.pride.summoner_searcher_api.dto.LeaderboardEnrichmentBatchResponse> {
+        val service = leaderboardEnrichmentService
+            ?: return ResponseEntity.ok(com.pride.summoner_searcher_api.dto.LeaderboardEnrichmentBatchResponse(emptyMap()))
+        return ResponseEntity.ok(service.getBatchEnrichment(region, request.players))
     }
 
     /**

@@ -75,6 +75,13 @@ class ChallengerLeagueService @Autowired constructor(
     private val lastRefreshFailureReasonByRegion = ConcurrentHashMap<String, String>()
     private val lastKnownGoodByRegion = ConcurrentHashMap<String, BoundedLeaderboardSnapshot>()
     private val lastIdentityCoverageByRegion = ConcurrentHashMap<String, IdentityCoverageStats>()
+    private val lpHistoryLock = Any()
+    private val lpSnapshotsByRegion = ConcurrentHashMap<String, ArrayDeque<LpSnapshot>>()
+
+    private data class LpSnapshot(
+        val timestampMs: Long,
+        val lpByPlayerKey: Map<String, Int>
+    )
     private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val activeDbLookupWorkers = AtomicInteger(0)
     private val activeDbCancelWorkers = AtomicInteger(0)
@@ -198,6 +205,77 @@ class ChallengerLeagueService @Autowired constructor(
 
     internal fun getLastRefreshFailureReason(region: String): String? =
         lastRefreshFailureReasonByRegion[normalizeRegion(region)]
+
+    internal fun recordLpSnapshot(normalizedRegion: String, leaderboard: LeagueListDTO, timestampMs: Long) {
+        if (leaderboard.entries.isEmpty()) return
+        val lpMap = HashMap<String, Int>(leaderboard.entries.size)
+        for (entry in leaderboard.entries.take(MAX_LEADERBOARD_ENTRIES)) {
+            val lp = entry.leaguePoints ?: continue
+            val puuid = entry.puuid?.trim().orEmpty()
+            if (puuid.isNotEmpty()) {
+                lpMap["puuid:$puuid"] = lp
+            }
+            val gName = entry.gameName?.trim()?.lowercase().orEmpty()
+            val tLine = entry.tagLine?.trim()?.lowercase().orEmpty()
+            if (gName.isNotEmpty() && tLine.isNotEmpty()) {
+                lpMap["id:$gName#$tLine"] = lp
+            }
+        }
+        if (lpMap.isEmpty()) return
+        val cutoffMs = timestampMs - 24L * 60L * 60L * 1000L
+        synchronized(lpHistoryLock) {
+            val deque = lpSnapshotsByRegion.computeIfAbsent(normalizedRegion) { ArrayDeque() }
+            while (deque.isNotEmpty() && deque.first().timestampMs < cutoffMs) {
+                deque.removeFirst()
+            }
+            while (deque.size >= 96) {
+                deque.removeFirst()
+            }
+            deque.addLast(LpSnapshot(timestampMs, lpMap))
+        }
+    }
+
+    fun getLpTrend(
+        region: String,
+        puuid: String?,
+        gameName: String?,
+        tagLine: String?,
+        currentLp: Int?
+    ): Pair<Int?, List<Int>> {
+        val normalizedRegion = normalizeRegion(region)
+        val nowMs = timeProvider.now()
+        val cutoffMs = nowMs - 24L * 60L * 60L * 1000L
+        val puuidKey = puuid?.trim()?.takeIf { it.isNotEmpty() }?.let { "puuid:$it" }
+        val idKey = if (!gameName.isNullOrBlank() && !tagLine.isNullOrBlank()) {
+            "id:${gameName.trim().lowercase()}#${tagLine.trim().lowercase()}"
+        } else {
+            null
+        }
+        if (puuidKey == null && idKey == null) return null to emptyList()
+
+        val points = synchronized(lpHistoryLock) {
+            val deque = lpSnapshotsByRegion[normalizedRegion] ?: return@synchronized emptyList<Int>()
+            val list = ArrayList<Int>(deque.size)
+            for (snap in deque) {
+                if (snap.timestampMs < cutoffMs) continue
+                val lp = (puuidKey?.let { snap.lpByPlayerKey[it] }) ?: (idKey?.let { snap.lpByPlayerKey[it] })
+                if (lp != null) list.add(lp)
+            }
+            list
+        }
+
+        if (points.size < 2) {
+            return null to emptyList()
+        }
+        val latest = currentLp ?: points.last()
+        val delta = latest - points.first()
+        val downsampled = if (points.size <= 12) {
+            points
+        } else {
+            (0 until 12).map { i -> points[(i * (points.size - 1)) / 11] }
+        }
+        return delta to downsampled
+    }
 
     internal fun hasMemoryHeadroomForLeaderboardRefresh(): Boolean {
         return try {
@@ -533,6 +611,7 @@ class ChallengerLeagueService @Autowired constructor(
             lastRefreshed = refreshedAt,
             leaderboard = enriched
         )
+        recordLpSnapshot(normalizedRegion, enriched, refreshedAt.toEpochMilli())
         val fullDtoToCache = CachedLeaderboardDto(
             lastRefreshed = refreshedAt,
             leaderboard = enriched
