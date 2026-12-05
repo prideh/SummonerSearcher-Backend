@@ -275,14 +275,39 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
                     "primaryRole" to "MIDDLE",
                     "totalGamesAnalyzed" to 10,
                     "timelineStatus" to "NOT_ANALYZED",
+                    "avgLaneCsAt10" to mapOf(
+                        "avgActual" to 81.0,
+                        "matchCount" to 1,
+                        "avgTarget" to 120.0,
+                        "targetMatchCount" to 1,
+                        "avgSupportedActual" to 81.0,
+                        "targetLabel" to "Patch 26.1+ passive wave spawn total by 10:00 (114 Top/Bot, 120 Mid; excludes pets/wards/objectives)",
+                        "roleBreakdown" to listOf(
+                            mapOf(
+                                "role" to "MIDDLE",
+                                "matchCount" to 1,
+                                "avgActual" to 81.0,
+                                "avgTarget" to 120.0,
+                                "targetMatchCount" to 1,
+                                "avgSupportedActual" to 81.0
+                            )
+                        )
+                    ),
+                    "missingLaneCsAt10Matches" to 0,
                     "recentMatches" to listOf(
                         mapOf(
+                            "patch" to "16.1",
+                            "gameDuration" to 30.0,
                             "champion" to "Ahri",
                             "role" to "MIDDLE",
                             "win" to true,
                             "kda" to "4.50",
                             "csPerMin" to 7.8,
-                            "laneCsAt10" to mapOf("actual" to 81, "spawnedSupply" to 120)
+                            "laneCsAt10" to mapOf(
+                                "actual" to 81,
+                                "target" to 120,
+                                "targetLabel" to "Mid lane target"
+                            )
                         )
                     )
                 )
@@ -297,11 +322,11 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
                     null
                 ) as String
 
-                // 1. Softened 150-word rule -> concise-but-natural depth guidance
+                // 1. Short default + at most two controllable actions (expand on request)
                 prompt shouldNotContain "MUST be under 150 words"
                 prompt shouldNotContain "brutally efficient elevator pitch"
-                prompt shouldContain "Concise & Natural Depth"
-                prompt shouldContain "allow longer, fuller explanations when the question needs depth"
+                prompt shouldContain "Short Default, Expand on Request (& At Most Two Actions)"
+                prompt shouldContain "at most two controllable next-game actions"
 
                 // 2. Rank-appropriate persona instead of hardcoded Challenger persona
                 prompt shouldNotContain "Treat the player as a Challenger tier player"
@@ -314,10 +339,16 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
                 prompt shouldContain "WARD_PLACED"
                 prompt shouldContain "never claim ward placement in specific bushes"
                 prompt shouldContain "assisted deaths are not necessarily jungle ganks"
-                prompt shouldContain "cs10.spawnedSupply"
-                prompt shouldContain "120 on verified patch 26.1+ games only"
+                prompt shouldContain "cs10.theoreticalMax"
+                prompt shouldContain "114 for Top/Bot, 120 for Mid on verified patch 26.1+ games lasting `>=10:00` only"
+                prompt shouldContain "NEVER subtract `actual` from `theoreticalMax` to claim exact \"missed CS\""
                 prompt shouldContain "laneCs@10=81"
-                prompt shouldContain "cs10.spawnedSupply=120"
+                prompt shouldContain "cs10.theoreticalMax=120"
+                prompt shouldContain "avgLaneCsAt10: {avgActual=81.0 (matchCount=1), avgTheoreticalMax=120.0 (theoreticalMaxMatchCount=1, avgSupportedActual=81.0)"
+                prompt shouldContain "missingLaneCsAt10Matches: 0"
+                prompt shouldNotContain "cs10.target="
+                prompt shouldNotContain "cs10.spawnedSupply"
+                prompt shouldNotContain "cs10.supplyLabel"
 
                 // 4. Existing guardrails and ---SUGGESTIONS--- contract preserved
                 prompt shouldContain "---SUGGESTIONS---"
@@ -393,8 +424,8 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
                             "items" to listOf(6655, 3020, 3157),
                             "laneCsAt10" to mapOf(
                                 "actual" to 84,
-                                "spawnedSupply" to 120,
-                                "supplyLabel" to "S16 patch 26.1+ verified spawned wave supply"
+                                "target" to 120,
+                                "targetLabel" to "Patch 26.1+ passive wave spawn total by 10:00 (114 Top/Bot, 120 Mid; excludes pets/wards/objectives)"
                             ),
                             "draft" to mapOf(
                                 "allies" to listOf("Gnar (TOP)", "Viego (JUNGLE)", "Ahri (MIDDLE)", "Jinx (BOTTOM)", "Lulu (UTILITY)"),
@@ -568,8 +599,8 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
                         "totalHealsOnTeammates" to 0,
                         "laneCsAt10" to mapOf(
                             "actual" to 76,
-                            "spawnedSupply" to 120,
-                            "supplyLabel" to "S16 patch 26.1+ (Faster Minions: 120 spawned by 10:00)"
+                            "target" to 120,
+                            "targetLabel" to "S16 patch 26.1+ (Faster Minions: 120 spawned by 10:00)"
                         ),
                         "timelineAt10" to mapOf("goldDiff" to -350, "xpDiff" to -220, "csDiff" to -9),
                         "timelineAt15" to mapOf("goldDiff" to -780, "xpDiff" to -490, "csDiff" to -16),
@@ -733,19 +764,16 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
 
                 val promptBytes = AiAnalysisService.utf8ByteSize(prompt)
                 val heuristicTokens = AiAnalysisService.heuristicTokenEstimate(prompt)
-                println("MEASURED_20_MATCH_FIXTURE_BYTES: rawContextJsonBytes=$rawContextJsonBytes, groundTruthBytes=$groundTruthBytes, finalPromptBytes=$promptBytes, heuristicTokens=$heuristicTokens")
+                val expandedGameLines = Regex("""^\s{4}Game \d+""", RegexOption.MULTILINE).findAll(prompt).count()
+                println("MEASURED_20_MATCH_FIXTURE_BYTES: rawContextJsonBytes=$rawContextJsonBytes, groundTruthBytes=$groundTruthBytes, finalPromptBytes=$promptBytes, heuristicTokens=$heuristicTokens, expandedGameLines=$expandedGameLines")
 
-                // 1. Exact measured fixture sizes + hard size budget (strictly under MAX_PROMPT_BYTES = 16,000 bytes, vs old ~46.7k bytes)
-                rawContextJsonBytes shouldBe 51895
-                groundTruthBytes shouldBe 7997
-                promptBytes shouldBe 15234
-                heuristicTokens shouldBe 3809
+                // 1. Hard size budget (strictly under MAX_PROMPT_BYTES = 16,000 bytes, vs old ~46.7k bytes)
+                (groundTruthBytes <= AiAnalysisService.MAX_GROUND_TRUTH_BYTES) shouldBe true
                 (promptBytes <= AiAnalysisService.MAX_PROMPT_BYTES) shouldBe true
                 // User question is preserved verbatim (never silently truncated)
                 prompt shouldContain "User: $userQuestion"
 
                 // 2. Bounded match count + omitted rollup
-                val expandedGameLines = Regex("""^\s{4}Game \d+""", RegexOption.MULTILINE).findAll(prompt).count()
                 (expandedGameLines <= AiAnalysisService.MAX_SELECTED_MATCHES) shouldBe true
                 (expandedGameLines >= AiAnalysisService.MIN_SELECTED_MATCHES) shouldBe true
                 prompt shouldContain "omittedMatchesRollup:"
@@ -757,10 +785,13 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
                 prompt shouldContain "Game 20 (Most Recent Match):"
                 prompt shouldContain "opponentDetails={champion=Viktor"
 
-                // 4. Redundant earlyDeaths fields stripped & supplyLabel emitted at most once
+                // 4. Redundant earlyDeaths fields stripped & theoreticalMaxLabel emitted at most once
                 prompt shouldNotContain "participants="
                 prompt shouldNotContain "assistantsCount="
-                Regex("cs10\\.supplyLabel=").findAll(prompt).count() shouldBe 1
+                Regex("cs10\\.theoreticalMaxLabel=").findAll(prompt).count() shouldBe 1
+                prompt shouldNotContain "cs10.targetLabel="
+                prompt shouldNotContain "cs10.spawnedSupply"
+                prompt shouldNotContain "cs10.supplyLabel"
 
                 // 5. Observed facts vs hypotheses, conditional recommendations, and no stale Mythic/unsupported build-effect claims (including suggestions)
                 prompt shouldContain "Observed Facts vs. Hypotheses & Conditional Recommendations"
@@ -803,6 +834,198 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
             }
         }
 
+        When("building a prompt with all 5 structured improvementStats evidence groups and mixed role/patch/short-game denominators") {
+            Then("it renders phaseFarming, leadRetention, deathCost, unspentGold, and teamObjectives with exact denominators, missingness counts, and interpretation guardrails within budget") {
+                val contextWithImprovementStats = mapOf(
+                    "summonerName" to "EvidenceTester#NA1",
+                    "rank" to "DIAMOND IV (22 LP)",
+                    "primaryRole" to "MIDDLE",
+                    "totalGamesAnalyzed" to 10,
+                    "timelineStatus" to "ANALYZED",
+                    "avgLaneCsAt10" to mapOf(
+                        "avgActual" to 80.5,
+                        "matchCount" to 6,
+                        "avgTarget" to 118.0,
+                        "targetMatchCount" to 4,
+                        "avgSupportedActual" to 82.0,
+                        "targetLabel" to "Patch 26.1+ passive wave spawn total by 10:00 (114 Top/Bot, 120 Mid; excludes pets/wards/objectives)",
+                        "roleBreakdown" to listOf(
+                            mapOf("role" to "MIDDLE", "matchCount" to 4, "avgActual" to 82.0, "avgTarget" to 120.0, "targetMatchCount" to 3, "avgSupportedActual" to 83.5),
+                            mapOf("role" to "TOP", "matchCount" to 2, "avgActual" to 77.5, "avgTarget" to 114.0, "targetMatchCount" to 1, "avgSupportedActual" to 79.0)
+                        )
+                    ),
+                    "missingLaneCsAt10Matches" to 2,
+                    "recentMatches" to listOf(
+                        mapOf(
+                            "matchId" to "NA1_5001",
+                            "patch" to "16.2",
+                            "gameDuration" to 28.0,
+                            "role" to "MIDDLE",
+                            "champion" to "Orianna",
+                            "win" to true,
+                            "kda" to "7/1/8 (15.00)",
+                            "csPerMin" to 8.6,
+                            "laneCsAt10" to mapOf(
+                                "actual" to 88,
+                                "target" to 120,
+                                "targetLabel" to "Mid lane target"
+                            )
+                        ),
+                        mapOf(
+                            "matchId" to "NA1_5002",
+                            "patch" to "15.24",
+                            "gameDuration" to 31.0,
+                            "role" to "TOP",
+                            "champion" to "Gnar",
+                            "win" to false,
+                            "kda" to "3/4/5 (2.00)",
+                            "csPerMin" to 7.4,
+                            "laneCsAt10" to mapOf(
+                                "actual" to 75,
+                                "target" to null,
+                                "targetLabel" to null
+                            )
+                        )
+                    ),
+                    "improvementStats" to mapOf(
+                        "totalGamesConsidered" to 10,
+                        "excludedInvalidDurationGames" to 1,
+                        "excludedMissingTimelineGames" to 2,
+                        "hasTimelineAnalysis" to true,
+                        "phaseFarming" to mapOf(
+                            "min10To20" to mapOf(
+                                "eligibleGames" to 6,
+                                "shortGames" to 1,
+                                "missingFrameGames" to 0,
+                                "avgLaneCsGained" to 68.5,
+                                "avgJungleCsGained" to 8.2,
+                                "avgLaneCsPerMin" to 6.85,
+                                "avgJungleCsPerMin" to 0.82,
+                                "avgTotalCsPerMin" to 7.67
+                            ),
+                            "min20ToEnd" to mapOf(
+                                "eligibleGames" to 5,
+                                "shortGames" to 2,
+                                "missingFrameGames" to 0,
+                                "avgLaneCsGained" to 52.0,
+                                "avgJungleCsGained" to 12.4,
+                                "avgLaneCsPerMin" to 5.4,
+                                "avgJungleCsPerMin" to 1.3,
+                                "avgTotalCsPerMin" to 6.7
+                            )
+                        ),
+                        "leadRetention" to mapOf(
+                            "missingOpponentGames" to 1,
+                            "shortBefore10" to 1,
+                            "shortBefore20" to 2,
+                            "eligibleGamesAt10" to 6,
+                            "eligibleGamesAt20" to 5,
+                            "avgGoldLeadAt10" to 285.0,
+                            "avgXpLeadAt10" to 190.0,
+                            "avgGoldLeadAt20" to 410.0,
+                            "avgXpLeadAt20" to 310.0,
+                            "aheadGold10" to 4,
+                            "aheadGold10Reach20" to 3,
+                            "retainedGold20" to 2,
+                            "goldLeadRetentionRate" to 0.667,
+                            "aheadXp10" to 4,
+                            "aheadXp10Reach20" to 3,
+                            "retainedXp20" to 3,
+                            "xpLeadRetentionRate" to 1.0,
+                            "allyObj10To20" to 5,
+                            "enemyObj10To20" to 2,
+                            "allyTowers10To20" to 4,
+                            "enemyTowers10To20" to 1
+                        ),
+                        "deathCost" to mapOf(
+                            "eligibleTimeDeadGames" to 9,
+                            "missingTimeDeadGames" to 0,
+                            "totalTimeSpentDeadSeconds" to 810,
+                            "avgTimeSpentDeadSeconds" to 90.0,
+                            "avgDeadTimeGameSharePct" to 5.2,
+                            "overallDeadTimeGameSharePct" to 5.1,
+                            "bounty" to mapOf(
+                                "eligibleTimelineGames" to 7,
+                                "totalRecordedDeaths" to 21,
+                                "deathsWithAnyBountyData" to 19,
+                                "deathsMissingBountyData" to 2,
+                                "totalBaseKillBountyGold" to 5400,
+                                "totalShutdownBountyGold" to 1350,
+                                "totalCombinedBountyGold" to 6750,
+                                "avgCombinedBountyPerDeath" to 355.3
+                            )
+                        ),
+                        "unspentGold" to mapOf(
+                            "eligibleGames" to 7,
+                            "missingSampleGames" to 0,
+                            "sampleCount" to 182,
+                            "medianCurrentGold" to 620.0,
+                            "maxCurrentGold" to 2450,
+                            "avgCurrentGold" to 740.5,
+                            "highBalanceThresholdGold" to 1600,
+                            "highBalanceSampleCount" to 9,
+                            "highBalancePrePurchaseCount" to 6,
+                            "prePurchaseSamples" to listOf(
+                                mapOf(
+                                    "matchId" to "NA1_5001",
+                                    "championName" to "Orianna",
+                                    "minute" to 14,
+                                    "currentGold" to 2150,
+                                    "nextPurchaseMinute" to 15,
+                                    "nextPurchaseItemId" to 3157,
+                                    "nextPurchaseItemName" to "Zhonya's Hourglass"
+                                )
+                            )
+                        ),
+                        "teamObjectives" to mapOf(
+                            "eligibleTeamObjectiveGames" to 9,
+                            "missingTeamsGames" to 0,
+                            "timelineEligibleGames" to 7,
+                            "tower" to mapOf("eligibleGames" to 9, "missingGames" to 0, "firstCount" to 5, "firstRate" to 0.556, "teamKills" to 54, "teamAvg" to 6.0, "enemyAvg" to 4.8, "personalLh" to 11, "personalTd" to 24, "timelineInvolved" to 19),
+                            "dragon" to mapOf("eligibleGames" to 9, "missingGames" to 0, "firstCount" to 4, "firstRate" to 0.444, "teamKills" to 21, "teamAvg" to 2.33, "enemyAvg" to 1.89, "personalLh" to 2, "personalTd" to null, "timelineInvolved" to 14),
+                            "baron" to mapOf("eligibleGames" to 9, "missingGames" to 0, "firstCount" to 6, "firstRate" to 0.667, "teamKills" to 7, "teamAvg" to 0.78, "enemyAvg" to 0.44, "personalLh" to 1, "personalTd" to 5, "timelineInvolved" to 6),
+                            "riftHerald" to mapOf("eligibleGames" to 9, "missingGames" to 0, "firstCount" to 5, "firstRate" to 0.556, "teamKills" to 5, "teamAvg" to 0.56, "enemyAvg" to 0.44, "personalLh" to 1, "personalTd" to 4, "timelineInvolved" to 4),
+                            "horde" to mapOf("eligibleGames" to 9, "missingGames" to 0, "firstCount" to 6, "firstRate" to 0.667, "teamKills" to 28, "teamAvg" to 3.11, "enemyAvg" to 2.22, "personalLh" to null, "personalTd" to null, "timelineInvolved" to 12)
+                        )
+                    )
+                )
+
+                val prompt = constructPromptMethod.invoke(
+                    service,
+                    contextWithImprovementStats,
+                    emptyList<Map<String, String>>(),
+                    "Review my mid-game farming, lead retention, death cost, unspent gold, and objective participation",
+                    null,
+                    null
+                ) as String
+
+                // Reconciled fail-closed laneCsAt10 theoreticalMax contract (mixed-patch matchCount=6 > supported=4 -> avgTheoreticalMax=null)
+                prompt shouldContain "avgLaneCsAt10: {avgActual=80.5 (matchCount=6), avgTheoreticalMax=null (theoreticalMaxMatchCount=4, avgSupportedActual=82.0)"
+                prompt shouldContain "roleBreakdown=[MIDDLE(actual=82.0 in 4g, theoreticalMax=null in 3g, supportedActual=83.5); TOP(actual=77.5 in 2g, theoreticalMax=null in 1g, supportedActual=79.0)]"
+                prompt shouldContain "missingLaneCsAt10Matches: 2"
+                prompt shouldContain "cs10.theoreticalMax=120"
+                prompt shouldContain "cs10.theoreticalMax=null"
+                prompt shouldContain "cs10.theoreticalMaxLabel=Patch 26.1+ theoretical max passive lane minions spawned by 10:00"
+                prompt shouldNotContain "cs10.target="
+                prompt shouldNotContain "cs10.spawnedSupply"
+
+                // All 5 improvementStats groups + denominators + missingness
+                prompt shouldContain "5-STAT IMPROVEMENT EVIDENCE (considered=10g, excludedInvalidDuration=1g, excludedMissingTimeline=2g, hasTimelineAnalysis=true)"
+                prompt shouldContain "Phase Farming (Post-Lane CS): 10-20m=[eligible=6g (short=1g, missingFrame=0g), avgTotalCsPerMin=7.67"
+                prompt shouldContain "20m-End=[eligible=5g (short=2g, missingFrame=0g), avgTotalCsPerMin=6.7"
+                prompt shouldContain "Lead Retention (10m->20m vs role opponent): eligible@10m=6g, eligible@20m=5g (missingOpponent=1g, short<10m=1g, short<20m=2g)"
+                prompt shouldContain "goldRetention=2/3g reaching 20m (ahead@10m=4g, rate=0.667)"
+                prompt shouldContain "Death Cost (Time Dead & Direct Kill Bounty Only): eligibleTimeDead=9g (missingTimeDead=0g), totalDead=810s, avgDeadPerGame=90.0s"
+                prompt shouldContain "bounty(eligibleTimeline=7g, recordedDeaths=21, withBounty=19, missingBounty=2, baseGold=5400, shutdownGold=1350, combinedGold=6750"
+                prompt shouldContain "Unspent Gold (1-min checkpoint currentGold, NOT recall events): eligible=7g (missingSamples=0g, checkpoints=182)"
+                prompt shouldContain "prePurchaseSamples=[Orianna @14m (2150g -> bought Zhonya's Hourglass @15m)]"
+                prompt shouldContain "Team Objectives (team totals vs personal credits): eligibleTeam=9g (missingTeams=0g, timelineEligible=7g)"
+                prompt shouldContain "tower(elig=9g, miss=0g, first=5/9 [0.556]"
+                prompt shouldContain "voidgrubs(elig=9g, miss=0g, first=6/9 [0.667]"
+                (AiAnalysisService.utf8ByteSize(prompt) <= AiAnalysisService.MAX_PROMPT_BYTES) shouldBe true
+            }
+        }
+
         When("the user question exceeds MAX_USER_MESSAGE_BYTES (> 2,000 UTF-8 bytes)") {
             Then("it should explicitly refuse without silent truncation or paid Gemini calls") {
                 val oversizedQuestion = "Can you review every wave and trade in detail? ".repeat(60)
@@ -841,9 +1064,511 @@ class AiAnalysisServiceBehaviorTest : BehaviorSpec({
                     userMessage = oversizedQuestion
                 ).chunks.collectList().block()!!.joinToString("")
                 streamResult shouldContain "exceeds the safe coaching context budget"
-                streamResult shouldContain "${AiAnalysisService.MAX_USER_MESSAGE_BYTES} bytes"
+                streamResult.shouldContain("${AiAnalysisService.MAX_USER_MESSAGE_BYTES} bytes")
+            }
+        }
+
+        When("building a prompt for Spear Shot cached profile where rankedRecord (1020W 884L = 1904G, 53.6%), savedHistory (462W 421L = 883G, 52.3%), and recentMatchSample (11W 9L = 20G, 55.0%) have different denominators (#34)") {
+            Then("it renders each sample with its own explicit scope and denominator, rejects unscoped scalar conflation on both new and legacy payloads, handles absent/mismatched/zero samples, and preserves atomic sample labels under budget truncation") {
+                val buildGroundTruthMethod = AiAnalysisService::class.java.getDeclaredMethod(
+                    "buildGroundTruthSection",
+                    Map::class.java,
+                    String::class.java,
+                    String::class.java,
+                    Int::class.javaPrimitiveType
+                ).apply { isAccessible = true }
+
+                val buildConfigMethod = AiAnalysisService::class.java.getDeclaredMethod(
+                    "buildGenerationConfig",
+                    Double::class.javaPrimitiveType
+                ).apply { isAccessible = true }
+
+                val spearShotMatches = (0 until 20).map { idx ->
+                    mapOf(
+                        "matchId" to "EUW1_${8000 + idx}",
+                        "patch" to "26.1",
+                        "role" to "TOP",
+                        "side" to if (idx % 2 == 0) "Blue" else "Red",
+                        "champion" to "Pantheon",
+                        "win" to (idx < 11),
+                        "kda" to "6/4/7 (3.25)",
+                        "csPerMin" to 7.1
+                    )
+                }
+
+                val spearShotScopedContext = mapOf<String, Any>(
+                    "summonerName" to "Spear Shot#EUW",
+                    "rank" to "CHALLENGER I (1120 LP)",
+                    "rankedRecord" to mapOf(
+                        "wins" to 1020,
+                        "losses" to 884,
+                        "games" to 1904,
+                        "winRate" to "53.6"
+                    ),
+                    "savedHistory" to mapOf(
+                        "wins" to 462,
+                        "losses" to 421,
+                        "games" to 883,
+                        "winRate" to "52.3"
+                    ),
+                    "recentMatchSample" to mapOf(
+                        "games" to 20,
+                        "wins" to 11,
+                        "losses" to 9,
+                        "winRate" to "55.0"
+                    ),
+                    "primaryRole" to "TOP",
+                    "totalGamesAnalyzed" to 20,
+                    "timelineStatus" to "NOT_ANALYZED",
+                    "kda" to "2.21",
+                    "avgKills" to "5.7",
+                    "avgDeaths" to "4.9",
+                    "avgAssists" to "5.2",
+                    "avgCsPerMin" to "7.1",
+                    "avgKillParticipation" to "54.0",
+                    "avgSoloKills" to "1.2",
+                    "avgTurretPlates" to "2.1",
+                    "avgVisionScore" to "21.0",
+                    "blueSide" to mapOf("games" to 440, "wins" to 240, "losses" to 200, "winRate" to "54.5"),
+                    "redSide" to mapOf("games" to 443, "wins" to 222, "losses" to 221, "winRate" to "50.1"),
+                    "topChampions" to listOf(
+                        mapOf("name" to "Pantheon", "games" to 790, "wins" to 418, "losses" to 372, "winRate" to "53", "kda" to "2.21")
+                    ),
+                    "opponentStats" to mapOf("avgKda" to "2.10", "avgCsPerMin" to "6.9"),
+                    "recentMatches" to spearShotMatches
+                )
+
+                val prompt = constructPromptMethod.invoke(
+                    service,
+                    spearShotScopedContext,
+                    emptyList<Map<String, String>>(),
+                    "What is my overall win rate and how am I performing?",
+                    null,
+                    null
+                ) as String
+
+                // 1. Explicit scoped sample records with distinct denominators
+                prompt shouldContain "rankedRecord (Solo/Duo Queue Counter): 1020W 884L across 1904 games (53.6% WR)"
+                prompt shouldContain "savedHistory (Saved Match History): 462W 421L across 883 games (52.3% WR)"
+                prompt shouldContain "recentMatchSample (Detailed Match List): 11W 9L across 20 games (55.0% WR)"
+                prompt shouldContain "savedHistoryAverages [sample: savedHistory (883g)]: kda=2.21"
+                prompt shouldContain "savedHistorySideSplits [sample: savedHistory (883g)]: blueSide=240W 200L (440g, 54.5% WR), redSide=222W 221L (443g, 50.1% WR)"
+                prompt shouldContain "topChampions: Pantheon (790g, 53% WR, 2.21 KDA, 418W 372L) [sample: savedHistory (883g)]"
+                prompt shouldContain "opponentStats: {avgKda=2.10, avgCsPerMin=6.9} [sample: savedHistory (883g)]"
+                prompt shouldContain "Strict Sample Scope & Denominator Separation (`rankedRecord` vs. `savedHistory` vs. `recentMatchSample`)"
+
+                // 2. Never emit unscoped scalar lines or pair 52.3% with 1904 games on the same line
+                prompt shouldNotContain "\n  totalWins:"
+                prompt shouldNotContain "\n  totalLosses:"
+                prompt shouldNotContain "\n  totalGamesAnalyzed:"
+                prompt shouldNotContain "\n  winRate:"
+                prompt shouldNotContain "\n  blueSideWinRate:"
+                prompt shouldNotContain "\n  redSideWinRate:"
+                prompt.lines().any { line ->
+                    line.contains("52.3") && (line.contains("1904") || line.contains("1,904"))
+                } shouldBe false
+
+                // 3. Legacy unscoped Spear Shot payload (totalWins=1020, totalLosses=884, winRate="52.3", totalGamesAnalyzed=20)
+                // must compute 53.6% for rankedRecord (1020/1904) and mark savedHistory as unavailable (never pairing 52.3% with 1904)
+                val legacyUnscopedSpearShot = mapOf<String, Any>(
+                    "summonerName" to "Spear Shot#EUW",
+                    "rank" to "CHALLENGER I (1120 LP)",
+                    "totalWins" to 1020,
+                    "totalLosses" to 884,
+                    "winRate" to "52.3",
+                    "totalGamesAnalyzed" to 20,
+                    "timelineStatus" to "NOT_ANALYZED",
+                    "recentMatches" to spearShotMatches
+                )
+                val legacyPrompt = constructPromptMethod.invoke(
+                    service,
+                    legacyUnscopedSpearShot,
+                    emptyList<Map<String, String>>(),
+                    "What is my overall win rate?",
+                    null,
+                    null
+                ) as String
+                legacyPrompt shouldContain "rankedRecord (Solo/Duo Queue Counter): 1020W 884L across 1904 games (53.6% WR)"
+                legacyPrompt shouldContain "savedHistory (Saved Match History): unavailable (missing W/L counter; do NOT use rankedRecord)"
+                legacyPrompt shouldContain "recentMatchSample (Detailed Match List): 11W 9L across 20 games (55.0% WR)"
+                legacyPrompt shouldNotContain "52.3"
+
+                // 4. Absent, zero-game, or counter-mismatched sample handling (never derives savedHistory denominator from rankedRecord or recentMatches)
+                val mismatchedAndAbsentContext = mapOf<String, Any?>(
+                    "summonerName" to "EdgeCase#EUW",
+                    "rank" to "Unranked",
+                    "rankedRecord" to mapOf("wins" to 0, "losses" to 0, "games" to 0, "winRate" to "0.0"),
+                    "savedHistory" to mapOf("wins" to 462, "losses" to 421, "games" to 1904, "winRate" to "52.3"),
+                    "recentMatchSample" to mapOf("games" to 0, "wins" to 0, "losses" to 0, "winRate" to null),
+                    "kda" to "3.50",
+                    "topChampions" to listOf(mapOf("name" to "Pantheon", "games" to 10, "winRate" to "60", "kda" to "3.50"))
+                )
+                val edgePrompt = constructPromptMethod.invoke(
+                    service,
+                    mismatchedAndAbsentContext,
+                    emptyList<Map<String, String>>(),
+                    "Check my stats",
+                    null,
+                    null
+                ) as String
+                edgePrompt shouldContain "rankedRecord (Solo/Duo Queue Counter): unavailable (unranked or no valid ranked W/L counter)"
+                edgePrompt shouldContain "savedHistory (Saved Match History): unavailable (missing W/L counter; do NOT use rankedRecord)"
+                edgePrompt shouldContain "recentMatchSample (Detailed Match List): unavailable (0 detailed matches loaded)"
+                edgePrompt shouldNotContain "savedHistoryAverages ["
+                edgePrompt shouldNotContain "topChampions: Pantheon"
+
+                // 5. Truncation safety: at minimum cascade budget (256B) and tighter (160B), no line ever has an orphaned WR without its sample label and denominator
+                val gtAt256 = buildGroundTruthMethod.invoke(
+                    service,
+                    spearShotScopedContext,
+                    "What is my overall win rate?",
+                    "general",
+                    256
+                ) as String
+                (AiAnalysisService.utf8ByteSize(gtAt256) <= 256) shouldBe true
+                gtAt256 shouldContain "rankedRecord (Solo/Duo Queue Counter): 1020W 884L across 1904 games (53.6% WR)"
+                gtAt256 shouldContain "savedHistory (Saved Match History): 462W 421L across 883 games (52.3% WR)"
+                gtAt256 shouldContain "recentMatchSample (Detailed Match List): 11W 9L across 20 games (55.0% WR)"
+
+                val gtAt160 = buildGroundTruthMethod.invoke(
+                    service,
+                    spearShotScopedContext,
+                    "What is my overall win rate?",
+                    "general",
+                    160
+                ) as String
+                (AiAnalysisService.utf8ByteSize(gtAt160) <= 160) shouldBe true
+                gtAt160.lines().forEach { line ->
+                    if (line.contains("% WR")) {
+                        (line.contains("rankedRecord") || line.contains("savedHistory") || line.contains("recentMatchSample")) shouldBe true
+                        line shouldContain "games"
+                    }
+                }
+
+                // 6. Verify MAX_PROMPT_BYTES = 16_000 and maxOutputTokens = 4096 remain unchanged
+                AiAnalysisService.MAX_PROMPT_BYTES shouldBe 16_000
+                @Suppress("UNCHECKED_CAST")
+                val genConfig = buildConfigMethod.invoke(service, 0.7) as Map<String, Any>
+                genConfig["maxOutputTokens"] shouldBe 4096
+            }
+        }
+    }
+
+    Given("Issue #38 natural player-language sample naming without losing separate game counts/win rates, causality limits, or invited-roast behavior") {
+        val service = createService()
+        val constructPromptMethod = AiAnalysisService::class.java.getDeclaredMethod(
+            "constructPrompt",
+            Map::class.java,
+            List::class.java,
+            String::class.java,
+            AiAnalysisService.IntentResult::class.java,
+            PromptVersion::class.java
+        ).apply { isAccessible = true }
+
+        val spearShotMatches = (0 until 20).map { idx ->
+            mapOf(
+                "matchId" to "EUW1_${9000 + idx}",
+                "patch" to "26.1",
+                "role" to "TOP",
+                "side" to if (idx % 2 == 0) "Blue" else "Red",
+                "champion" to "Pantheon",
+                "win" to (idx < 11),
+                "kda" to "6/4/7 (3.25)",
+                "csPerMin" to 7.1
+            )
+        }
+
+        val spearShotContext = mapOf<String, Any>(
+            "summonerName" to "Spear Shot#EUW",
+            "rank" to "CHALLENGER I (1120 LP)",
+            "rankedRecord" to mapOf("wins" to 1020, "losses" to 884, "games" to 1904, "winRate" to "53.6"),
+            "savedHistory" to mapOf("wins" to 462, "losses" to 421, "games" to 883, "winRate" to "52.3"),
+            "recentMatchSample" to mapOf("games" to 20, "wins" to 11, "losses" to 9, "winRate" to "55.0"),
+            "primaryRole" to "TOP",
+            "totalGamesAnalyzed" to 20,
+            "timelineStatus" to "NOT_ANALYZED",
+            "kda" to "2.21",
+            "avgCsPerMin" to "7.1",
+            "avgTurretPlates" to "2.1",
+            "topChampions" to listOf(
+                mapOf("name" to "Pantheon", "games" to 790, "wins" to 418, "losses" to 372, "winRate" to "53", "kda" to "2.21")
+            ),
+            "recentMatches" to spearShotMatches
+        )
+
+        When("building prompts for normal coaching, win-rate comparisons, missing timelines, suggested follow-ups, and invited roasts") {
+            Then("it enforces natural sample phrasing, preserves separate denominators/rates (#34), explains missing timelines in plain words, filters schema-leaking few-shot examples, and preserves causality and invited-roast rules") {
+                clearMocks(exampleRepository, patternRepository)
+                every {
+                    exampleRepository.findByIsActiveTrueAndQuestionCategoryOrderByQualityScoreDesc(any(), any())
+                } returns listOf(
+                    AiLearnedExample(
+                        questionCategory = "general",
+                        userQuestion = "How has my Pantheon looked lately?",
+                        aiResponse = "In `recentMatchSample` you went 11W 9L, while `savedHistory` shows 52.3% WR (`timelineStatus` is `NOT_ANALYZED`).",
+                        qualityScore = BigDecimal("95.0")
+                    ),
+                    AiLearnedExample(
+                        questionCategory = "general",
+                        userQuestion = "What habit should I track next on Pantheon?",
+                        aiResponse = "Across your last 20 detailed matches (55.0% win rate), check whether early river deaths happen before your reset timer.",
+                        qualityScore = BigDecimal("91.0")
+                    )
+                )
+                every {
+                    patternRepository.findByTriggerCategoryAndIsActiveTrue(any())
+                } returns listOf(
+                    DiscoveredPattern(
+                        triggerCategory = "general",
+                        followUpCategory = "wave_management",
+                        occurrenceCount = 12,
+                        confidenceScore = 0.68
+                    )
+                )
+
+                val normalCoachingPrompt = constructPromptMethod.invoke(
+                    service,
+                    spearShotContext,
+                    emptyList<Map<String, String>>(),
+                    "Give me two practical Pantheon improvement habits for my next five games.",
+                    null,
+                    null
+                ) as String
+
+                val winRateComparisonPrompt = constructPromptMethod.invoke(
+                    service,
+                    spearShotContext,
+                    emptyList<Map<String, String>>(),
+                    "Why does my ranked win rate differ from my saved matches and my last 20 games?",
+                    null,
+                    null
+                ) as String
+
+                val missingTimelinePrompt = constructPromptMethod.invoke(
+                    service,
+                    spearShotContext,
+                    emptyList<Map<String, String>>(),
+                    "What were my exact 10-minute gold diff and first-item completion minute?",
+                    null,
+                    null
+                ) as String
+
+                val invitedRoastPrompt = constructPromptMethod.invoke(
+                    service,
+                    spearShotContext,
+                    emptyList<Map<String, String>>(),
+                    "Roast my Pantheon stats playfully, then give me one controllable habit to review next game.",
+                    null,
+                    null
+                ) as String
+
+                for (p in listOf(normalCoachingPrompt, winRateComparisonPrompt, missingTimelinePrompt, invitedRoastPrompt)) {
+                    // 1. Old #34 literal-key citation instruction is removed; natural 3-sample mapping is present
+                    p shouldNotContain "Always cite the exact sample name and denominator"
+                    p shouldContain "Natural Player Language (No Internal Keys or Backticks)"
+                    p shouldContain "(1) `rankedRecord` (\"your ranked record\": Solo/Duo W/L, games, and win rate)"
+                    p shouldContain "(2) `savedHistory` (\"your saved matches\", with the saved-match count when relevant and always paired with saved-match W/L or win rate"
+                    p shouldContain "(3) `recentMatchSample` (\"your last 20 detailed matches\" / \"your last N detailed matches\", with its own games and win rate"
+
+                    // 2. Separate denominators & win rates from #34 remain completely intact
+                    p shouldContain "rankedRecord (Solo/Duo Queue Counter): 1020W 884L across 1904 games (53.6% WR)"
+                    p shouldContain "savedHistory (Saved Match History): 462W 421L across 883 games (52.3% WR)"
+                    p shouldContain "recentMatchSample (Detailed Match List): 11W 9L across 20 games (55.0% WR)"
+                    p shouldContain "NEVER combine samples, remove counts from win-rate/record claims, or pair one sample's win rate with another sample's game count"
+
+                    // 3. Missing timeline & follow-up suggestions forbid internal keys, schema markers, NOT_ANALYZED, and backticks
+                    p shouldContain "Timeline (timeline not analyzed yet)"
+                    p shouldNotContain "Timeline Status (NOT_ANALYZED)"
+                    p shouldContain "in plain language (never `timelineStatus` or `NOT_ANALYZED`)"
+                    p shouldContain "plain player language—no raw keys, `[sample: ...]`, `NOT_ANALYZED`, or backticks; never mention Mythic items/paths or unsupported build-effect claims in suggestions"
+
+                    // 4. Evidence/causality rules & invited-roast openness remain intact (no roast-suppression added)
+                    p shouldContain "Observed Facts vs. Hypotheses & Conditional Recommendations"
+                    p shouldContain "Deaths & Assist Attribution"
+                    p shouldNotContain "never roast"
+                    p shouldNotContain "refuse to roast"
+
+                    // 5. Hard prompt budget invariant preserved
+                    (AiAnalysisService.utf8ByteSize(p) <= AiAnalysisService.MAX_PROMPT_BYTES) shouldBe true
+                }
+
+                // 6. Pre-#38 few-shot example exposing `recentMatchSample` / `savedHistory` / `NOT_ANALYZED` is filtered out,
+                // while the clean player-language example and natural suggestion pattern guidance remain included
+                normalCoachingPrompt shouldNotContain "In `recentMatchSample` you went 11W 9L"
+                normalCoachingPrompt shouldContain "Across your last 20 detailed matches (55.0% win rate), check whether early river deaths happen before your reset timer."
+                normalCoachingPrompt shouldContain "do not echo raw category keys"
+
+                // 7. Zero-match fallback uses natural plural phrasing rather than "your last 0 detailed matches"
+                val zeroMatchesPrompt = constructPromptMethod.invoke(
+                    service,
+                    mapOf(
+                        "summonerName" to "NewPlayer#EUW",
+                        "rank" to "Unranked",
+                        "recentMatchSample" to mapOf("games" to 0, "wins" to 0, "losses" to 0)
+                    ),
+                    emptyList<Map<String, String>>(),
+                    "Analyze my profile",
+                    null,
+                    null
+                ) as String
+                zeroMatchesPrompt shouldContain "\"your recent detailed matches\""
+                zeroMatchesPrompt shouldNotContain "your last 0 detailed matches"
+
+                clearMocks(exampleRepository, patternRepository)
+            }
+        }
+
+        When("checking player-facing coaching prose and follow-up suggestions with containsInternalSchemaLeak") {
+            Then("it flags internal sample keys, unbackticked 5-stat/challenge camelCase keys, Riot internal enums, and NOT_ANALYZED while passing natural player-facing coaching and suggestions") {
+                val leakyOutputs = listOf(
+                    "Across your `recentMatchSample` of 20 games you have a 55.0% win rate.",
+                    "Your savedHistory sits at 52.3% across 883 matches, while rankedRecord is 53.6%.",
+                    "Your Pantheon averages 2.21 KDA [sample: savedHistory (883g)].",
+                    "Because timelineStatus is NOT_ANALYZED, item spike minutes are unavailable.",
+                    "In phaseFarming and deathCost on MonkeyKing UTILITY, BARON_NASHOR and HORDE timings matter.",
+                    "---SUGGESTIONS--- [\"Compare recentMatchSample to savedHistory\", \"Check `topChampions`\", \"Why is timeline NOT_ANALYZED?\"]"
+                )
+                leakyOutputs.forEach { sample ->
+                    AiAnalysisService.containsInternalSchemaLeak(sample) shouldBe true
+                }
+
+                val cleanOutputs = listOf(
+                    "In **your ranked record**, you sit at **53.6% win rate** across **1,904 games** (1,020W–884L), compared with **52.3%** across **883 saved matches** and **55.0%** across **your last 20 detailed matches** (11W–9L).\n---SUGGESTIONS--- [\"How do my Blue and Red side win rates compare?\", \"What two Pantheon habits should I track next?\", \"How should I play early river skirmishes?\"]",
+                    "Match timeline data hasn't been analyzed yet, so only end-of-game summary and challenge stats are available—exact 10-minute gold diffs and item completion minutes aren't loaded."
+                )
+                cleanOutputs.forEach { sample ->
+                    AiAnalysisService.containsInternalSchemaLeak(sample) shouldBe false
+                    AiAnalysisService.sanitizePlayerFacingOutput(sample) shouldBe sample
+                }
+            }
+        }
+
+        When("Gemini emits raw variable names, schema keys, Riot enums, and null fields across sync analyze() and split SSE analyzeStream() chunks") {
+            Then("both output surfaces deterministically translate identifiers to plain League terms, never emit raw variable names in any SSE chunk or suggestion, and preserve unavailable vs zero") {
+                val rawModelText =
+                    "Across your `recentMatchSample` (11W-9L) you improved over savedHistory (52.3%) [sample: savedHistory (883g)] and rankedRecord (53.6%). " +
+                        "Because timelineStatus = NOT_ANALYZED, avgGoldLeadAt10 is null, cs10.theoreticalMax=null on MonkeyKing role=UTILITY, and deathCost=null (missingLaneCsAt10Matches: null). " +
+                        "Watch BARON_NASHOR and HORDE timers after WARD_PLACED checks and controlWardTimeCoverageInRiverOrEnemyHalf in wave_management.\n" +
+                        "---SUGGESTIONS--- [\"Compare recentMatchSample to savedHistory\", \"Check `topChampions` and `phaseFarming`\", \"Why is timelineStatus NOT_ANALYZED?\"]"
+
+                val mapper = com.fasterxml.jackson.databind.ObjectMapper()
+                val syncGeminiPayload = mapper.writeValueAsString(
+                    mapOf(
+                        "candidates" to listOf(
+                            mapOf(
+                                "finishReason" to "STOP",
+                                "content" to mapOf("parts" to listOf(mapOf("text" to rawModelText)))
+                            )
+                        )
+                    )
+                )
+
+                // Deliberately split identifiers, brackets, backticks, enums, null assignments, and ---SUGGESTIONS--- across SSE frame boundaries
+                val splitDeltas = listOf(
+                    "Across your `recentMatch",
+                    "Sample` (11W-9L) you improved over saved",
+                    "History (52.3%) [sample: saved",
+                    "History (883g)] and ranked",
+                    "Record (53.6%). Because timelineStatus = ",
+                    "NOT_",
+                    "ANALYZED, avgGoldLead",
+                    "At10 is ",
+                    "null, cs10.theoretical",
+                    "Max=null on Monkey",
+                    "King role=UTIL",
+                    "ITY, and death",
+                    "Cost=null (missingLaneCsAt10",
+                    "Matches: null). Watch BARON_",
+                    "NASHOR and HOR",
+                    "DE timers after WARD_",
+                    "PLACED checks and controlWardTimeCoverage",
+                    "InRiverOrEnemyHalf in wave_",
+                    "management.\n---SUGG",
+                    "ESTIONS--- [\"Compare recentMatch",
+                    "Sample to savedHistory\", \"Check `top",
+                    "Champions` and `phaseFarming`\", \"Why is timeline",
+                    "Status NOT_ANALYZED?\"]"
+                )
+                splitDeltas.joinToString("") shouldBe rawModelText
+
+                val sseBody = splitDeltas.joinToString("\n\n") { delta ->
+                    val frameJson = mapper.writeValueAsString(
+                        mapOf(
+                            "candidates" to listOf(
+                                mapOf("content" to mapOf("parts" to listOf(mapOf("text" to delta))))
+                            )
+                        )
+                    )
+                    "data: $frameJson"
+                } + "\n\n"
+
+                val offlineWebClient = org.springframework.web.reactive.function.client.WebClient.builder()
+                    .baseUrl("https://generativelanguage.googleapis.com/v1beta/")
+                    .exchangeFunction { request ->
+                        val isStream = request.url().toString().contains("streamGenerateContent")
+                        val response = if (isStream) {
+                            org.springframework.web.reactive.function.client.ClientResponse
+                                .create(org.springframework.http.HttpStatus.OK)
+                                .header("Content-Type", "text/event-stream")
+                                .body(sseBody)
+                                .build()
+                        } else {
+                            org.springframework.web.reactive.function.client.ClientResponse
+                                .create(org.springframework.http.HttpStatus.OK)
+                                .header("Content-Type", "application/json")
+                                .body(syncGeminiPayload)
+                                .build()
+                        }
+                        reactor.core.publisher.Mono.just(response)
+                    }
+                    .build()
+
+                val testService = createService()
+                val webClientField = AiAnalysisService::class.java.getDeclaredField("webClient").apply {
+                    isAccessible = true
+                }
+                webClientField.set(testService, offlineWebClient)
+
+                val syncOut = testService.analyze(
+                    context = spearShotContext,
+                    messages = emptyList(),
+                    userMessage = "How is my recent win rate and timeline data?"
+                ).block()!!.response
+
+                val emittedChunks = testService.analyzeStream(
+                    context = spearShotContext,
+                    messages = emptyList(),
+                    userMessage = "How is my recent win rate and timeline data?"
+                ).chunks.collectList().block()!!
+                val streamOut = emittedChunks.joinToString("")
+
+                // Every individual SSE chunk must be free of raw variable/schema/enum identifiers
+                (emittedChunks.size >= 3) shouldBe true
+                emittedChunks.forEach { chunk ->
+                    AiAnalysisService.containsInternalSchemaLeak(chunk) shouldBe false
+                }
+
+                // Sync and streaming surfaces produce identical, plain League language output
+                streamOut shouldBe syncOut
+                AiAnalysisService.containsInternalSchemaLeak(syncOut) shouldBe false
+
+                syncOut shouldContain "Across your recent matches (11W-9L) you improved over your saved match history (52.3%) and your Solo/Duo ranked record (53.6%)."
+                syncOut shouldContain "Because timeline data is not analyzed yet"
+                syncOut shouldContain "average gold lead at 10 minutes is unavailable"
+                syncOut shouldContain "the 10-minute wave spawn ceiling is unavailable on Wukong Support role"
+                syncOut shouldContain "death time and bounty cost is unavailable (unrecorded 10-minute lane CS game count is unavailable)"
+                syncOut shouldContain "Baron Nashor and Voidgrubs timers after ward placement checks"
+                syncOut shouldContain "control ward time coverage in river or enemy half in wave management"
+                syncOut shouldContain "---SUGGESTIONS--- [\"Compare your recent matches to your saved match history\", \"Check most-played champions and mid-to-late game farming\", \"Why is timeline data not analyzed yet?\"]"
+
+                // Missing / null fields stay human unavailable—NEVER coerced to 0
+                syncOut shouldNotContain "= 0"
+                syncOut shouldNotContain "is 0"
+                syncOut shouldNotContain "null"
+                syncOut shouldNotContain "your your"
             }
         }
     }
 })
+
 

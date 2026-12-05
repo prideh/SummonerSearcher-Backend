@@ -43,6 +43,9 @@ class RiotApiController(
     fun getChallengerLeague(@PathVariable region: String): ResponseEntity<LeagueListDTO?> {
         val queue = "RANKED_SOLO_5x5"
         val challengerLeague = challengerLeagueService.getChallengerLeagueFromCache(region, queue)
+        if (challengerLeague == null || challengerLeague.entries.isEmpty()) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE).build()
+        }
         return ResponseEntity.ok(challengerLeague)
     }
 
@@ -223,10 +226,13 @@ class RiotApiController(
     fun startOrResumeCohortCollector(
         @PathVariable region: String,
         @org.springframework.web.bind.annotation.RequestParam(required = false) patch: String? = null,
-        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") maxBatches: Int = 20,
-        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "25") batchSize: Int = 25,
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "2") maxBatches: Int = 2,
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "5") batchSize: Int = 5,
         @org.springframework.web.bind.annotation.RequestParam(defaultValue = "2500") pauseDelayMs: Long = 2_500L,
         @org.springframework.web.bind.annotation.RequestParam(defaultValue = "240") maxPauseCycles: Int = 240,
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "4") maxTotalProductiveBatches: Int = 4,
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "60") maxTotalNetworkCalls: Int = 60,
+        @org.springframework.web.bind.annotation.RequestParam(name = "seedPuuid", required = false) seedPuuids: List<String>? = null,
         @org.springframework.web.bind.annotation.RequestParam(defaultValue = "true") async: Boolean = true,
         @org.springframework.web.bind.annotation.RequestHeader(name = "X-Cohort-Operator-Token", required = false) operatorToken: String? = null,
         httpRequest: jakarta.servlet.http.HttpServletRequest
@@ -242,6 +248,9 @@ class RiotApiController(
             batchSize = batchSize,
             pauseDelayMs = pauseDelayMs,
             maxPauseCycles = maxPauseCycles,
+            maxTotalProductiveBatches = maxTotalProductiveBatches,
+            maxTotalNetworkCalls = maxTotalNetworkCalls,
+            seedPuuids = seedPuuids.orEmpty(),
             async = async
         )
         return ResponseEntity.ok(status)
@@ -267,6 +276,60 @@ class RiotApiController(
         return ResponseEntity.ok(runner.requestStop(region = region, targetPatch = patch))
     }
 
+    /**
+     * Dedicated POST-only operator-authenticated endpoint for bounded, cache-only cohort ingestion
+     * of a single cached player ([puuid]) and at most 10 exact cached match IDs ([matchIds]).
+     * Makes zero Riot API calls, zero Redis SCANs, and zero checkpoint/queue modifications.
+     */
+    @org.springframework.web.bind.annotation.PostMapping("/cohorts/{region}/collector/ingest-cached")
+    fun ingestCachedPlayerForCohort(
+        @PathVariable region: String,
+        @org.springframework.web.bind.annotation.RequestParam puuid: String,
+        @org.springframework.web.bind.annotation.RequestParam(required = false) patch: String? = null,
+        @org.springframework.web.bind.annotation.RequestParam(name = "matchId", required = false) matchIds: List<String>? = null,
+        @org.springframework.web.bind.annotation.RequestHeader(name = "X-Cohort-Operator-Token", required = false) operatorToken: String? = null,
+        httpRequest: jakarta.servlet.http.HttpServletRequest
+    ): ResponseEntity<com.pride.summoner_searcher_api.dto.CohortCachedPlayerIngestionResultDto?> {
+        val runner = overnightCohortCollectorRunner ?: return ResponseEntity.notFound().build()
+        val benchmarkService = cohortBenchmarkService ?: return ResponseEntity.notFound().build()
+        if (!isAuthorizedCollectorOperator(runner, httpRequest, operatorToken)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build()
+        }
+        val result = benchmarkService.ingestCachedPlayerByExactIds(
+            region = region,
+            puuid = puuid,
+            targetPatch = patch,
+            explicitMatchIds = matchIds.orEmpty()
+        )
+        return ResponseEntity.ok(result)
+    }
+
+    /**
+     * Operator-authenticated read-only aggregate summary separating:
+     * 1. Broad searchable player identity index counts (`indexed_players`),
+     * 2. Durable current-year Ranked Solo (`queueId = 420`) history completeness for viewed players (`player_season_stats`),
+     * 3. Current-patch cohort benchmark cell quality (`cohort_benchmark_cells`).
+     */
+    @GetMapping("/cohorts/{region}/collector/coverage-summary")
+    fun getCohortDiscoveryAndSeasonCoverageSummary(
+        @PathVariable region: String,
+        @org.springframework.web.bind.annotation.RequestParam(required = false) seasonYear: Int? = null,
+        @org.springframework.web.bind.annotation.RequestHeader(name = "X-Cohort-Operator-Token", required = false) operatorToken: String? = null,
+        httpRequest: jakarta.servlet.http.HttpServletRequest
+    ): ResponseEntity<com.pride.summoner_searcher_api.dto.CohortDiscoveryAndSeasonCoverageDto?> {
+        val runner = overnightCohortCollectorRunner ?: return ResponseEntity.notFound().build()
+        val benchmarkService = cohortBenchmarkService ?: return ResponseEntity.notFound().build()
+        if (!isAuthorizedCollectorOperator(runner, httpRequest, operatorToken)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build()
+        }
+        return ResponseEntity.ok(
+            benchmarkService.getDiscoveryAndSeasonCoverageSummary(
+                region = region,
+                seasonYear = seasonYear
+            )
+        )
+    }
+
     private fun isAuthorizedCollectorOperator(
         runner: com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner,
         httpRequest: jakarta.servlet.http.HttpServletRequest,
@@ -281,5 +344,6 @@ class RiotApiController(
         )
     }
 }
+
 
 

@@ -25,7 +25,25 @@ data class TimelineAnalysisDto(
     /** Aggregate summary stats */
     val aggregateSummary: TimelineAggregateSummary,
     /** Nullable documented #18 improvement statistics contract (phaseFarming, leadRetention, deathCost, unspentGold, teamObjectives) */
-    val improvementStats: ImprovementStatsDto? = null
+    val improvementStats: ImprovementStatsDto? = null,
+    /** Per-match Season 2026 Role Quest state & conservative completion timing (null timestamps whenever ambiguous/legacy/uncompleted) */
+    val roleQuestTimings: List<MatchRoleQuestTimingDto> = emptyList()
+)
+
+data class MatchRoleQuestTimingDto(
+    val matchId: String,
+    val role: String,
+    val playerRoleBoundItem: Int? = null,
+    val opponentRoleBoundItem: Int? = null,
+    val playerQuestCompleted: Boolean? = null,
+    val opponentQuestCompleted: Boolean? = null,
+    val playerCompletionTimestampMs: Long? = null,
+    val playerCompletionMinute: Double? = null,
+    val opponentCompletionTimestampMs: Long? = null,
+    val opponentCompletionMinute: Double? = null,
+    val completionDeltaSeconds: Double? = null,
+    val playerQuestStatusLabel: String? = null,
+    val opponentQuestStatusLabel: String? = null
 )
 
 data class HeatmapPoint(
@@ -100,7 +118,9 @@ data class MatchEventEntry(
     val secondMark: Int,       // full seconds within the minute
     val actor: String?,        // champion name of the actor
     val target: String?,       // champion name of the target, or objective name
+    @param:com.fasterxml.jackson.annotation.JsonAlias("player", "isPlayer")
     val isPlayer: Boolean,     // true if the tracked player is the actor
+    @param:com.fasterxml.jackson.annotation.JsonAlias("opponent", "isOpponent")
     val isOpponent: Boolean,   // true if the tracked opponent is the actor
     val laneType: String?,
     val monsterType: String?,
@@ -130,5 +150,35 @@ data class TimelineAggregateSummary(
     val assistedDeaths: Int? = null,
     val unassistedDeaths: Int? = null,
     val deathsNearObjectiveWindows: Int? = null,
-    val wardsByTimeBucket: WardTimeBucketsDto? = null
+    val wardsByTimeBucket: WardTimeBucketsDto? = null,
+    val roleQuestEligibleGames: Int? = null,
+    val roleQuestCompletedGames: Int? = null,
+    val roleQuestAmbiguousGames: Int? = null,
+    val avgRoleQuestCompletionMinute: Double? = null,
+    val avgRoleQuestDeltaSeconds: Double? = null
 )
+
+data class CoachTimelinePreparationRequestDto(
+    val matchIds: List<String?>? = null
+)
+
+data class MissingMatchTimelineDto(
+    val matchId: String,
+    val reason: String
+)
+
+data class CoachTimelinePreparationResultDto(
+    /** "COMPLETE", "PARTIAL", or "BLOCKED" */
+    val status: String,
+    val region: String,
+    val puuid: String,
+    val analyzerVersion: String,
+    val requestedMatchIds: List<String>,
+    val coveredMatchIds: List<String>,
+    val missingMatches: List<MissingMatchTimelineDto>,
+    val stopReason: String? = null,
+    val cacheHit: Boolean = false,
+    val peakRetainedRawTimelines: Int = 0,
+    val analysis: TimelineAnalysisDto? = null
+)
+
