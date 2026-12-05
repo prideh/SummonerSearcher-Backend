@@ -135,4 +135,89 @@ class ProgressiveProfileTest {
         assertEquals(45, completedProfile!!.totalMatches)
         coVerify(atLeast = 1) { riotApiService.fetchMatchIdsWithOutcomeSince(puuid, "euw1", any()) }
     }
+
+    @Test
+    fun `progressive fast path skips participant DB indexing and LOW-priority backfill caps concurrency at 2`() = runBlocking {
+        val redisMap = ConcurrentHashMap<String, String>()
+        val valueOps = mockk<ValueOperations<String, String>>(relaxed = true)
+        every { valueOps.set(any(), any(), any<Duration>()) } answers { redisMap[firstArg()] = secondArg() }
+        every { valueOps.setIfAbsent(any(), any(), any<Duration>()) } answers { redisMap.putIfAbsent(firstArg(), secondArg()) == null }
+        every { valueOps.get(any()) } answers { redisMap[firstArg()] }
+        val stringRedisTemplate = mockk<StringRedisTemplate>(relaxed = true)
+        every { stringRedisTemplate.opsForValue() } returns valueOps
+        every { stringRedisTemplate.delete(any<String>()) } answers { redisMap.remove(firstArg()) != null }
+        val redisCacheService = RedisCacheService(stringRedisTemplate, objectMapper)
+
+        val riotApiService = mockk<RiotApiService>()
+        val indexedPlayerRepository = mockk<IndexedPlayerRepository>(relaxed = true)
+        val puuid = "test-iso-puuid"
+        val top20Ids = (1..20).map { "EUW1_ISO_$it" }
+        val all60Ids = (1..60).map { "EUW1_ISO_$it" }
+        val activeLowFetches = java.util.concurrent.atomic.AtomicInteger(0)
+        val peakLowFetches = java.util.concurrent.atomic.AtomicInteger(0)
+        val trackLowConcurrency = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        coEvery { riotApiService.getSummonerByPuuid(puuid, "euw1") } returns SummonerDto(
+            id = "s-iso",
+            puuid = puuid,
+            summonerLevel = 300L,
+            profileIconId = 1
+        )
+        coEvery { riotApiService.fetchLeagueRank(puuid, "euw1") } returns mockk<LeagueEntryDto>(relaxed = true)
+        coEvery { riotApiService.getMatchIdsByPuuid(puuid, "euw1", 420, any(), null, 20, 0) } returns top20Ids
+        coEvery { riotApiService.fetchMatchIdsWithOutcomeSince(puuid, "euw1", any()) } returns RiotApiService.MatchIdsPaginationOutcome(
+            matchIds = all60Ids,
+            pagesFetched = 1,
+            exhaustedCleanly = true,
+            stoppedOnPageFailure = false,
+            hitSafetyCap = false
+        )
+        coEvery { riotApiService.getMatchById(any(), "euw1") } coAnswers {
+            if (trackLowConcurrency.get()) {
+                val cur = activeLowFetches.incrementAndGet()
+                peakLowFetches.updateAndGet { prev -> maxOf(prev, cur) }
+                delay(25)
+                activeLowFetches.decrementAndGet()
+            }
+            buildMatch(firstArg(), puuid)
+        }
+
+        val service = io.mockk.spyk(
+            PlayerCacheService(
+                redisCacheService = redisCacheService,
+                riotApiService = riotApiService,
+                indexedPlayerRepository = indexedPlayerRepository,
+                objectMapper = objectMapper
+            )
+        )
+
+        val initial = service.getPlayerProfile(
+            puuid = puuid,
+            region = "euw1",
+            summonerName = "IsoPlayer",
+            tagLine = "EUW",
+            progressive = true
+        )
+        assertNotNull(initial)
+        assertTrue(initial!!.seasonBackfillPending)
+        io.mockk.verify(exactly = 0) {
+            service.indexPlayersFromMatches(any(), "euw1")
+        }
+
+        trackLowConcurrency.set(true)
+        var completed = false
+        repeat(80) {
+            delay(50)
+            val cached = service.getCachedProfile(puuid, "euw1")
+            if (cached != null && !cached.seasonBackfillPending && cached.totalMatches == 60) {
+                completed = true
+                return@repeat
+            }
+        }
+        assertTrue(completed, "Background backfill should complete")
+        assertTrue(peakLowFetches.get() <= 2, "LOW-priority backfill concurrency should be <= 2, got ${peakLowFetches.get()}")
+        io.mockk.verify(atLeast = 1) {
+            service.indexPlayersFromMatches(any(), "euw1")
+        }
+    }
 }

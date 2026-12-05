@@ -141,6 +141,8 @@ class PlayerCacheService(
         private const val RECENT_MATCHES_LIMIT = 20
         private const val CHUNK_SIZE = 50
         private const val MAX_CONCURRENT_MATCH_FETCHES_PER_REFRESH = 8
+        private const val LOW_PRIORITY_BACKFILL_CONCURRENCY = 2
+        private const val LOW_PRIORITY_INTER_CHUNK_YIELD_MS = 50L
         const val MAX_RIOT_ID_INDEX_ENTRIES = 512
         const val MAX_REDIS_ONLY_VERIFIED_SEASONS = 64
         const val MAX_REDIS_ONLY_EXCLUDED_IDS = 64
@@ -2127,7 +2129,14 @@ class PlayerCacheService(
             }
 
             val matchProcessingStartMs = timeProvider.now()
-            val matchFetchSemaphore = kotlinx.coroutines.sync.Semaphore(MAX_CONCURRENT_MATCH_FETCHES_PER_REFRESH)
+            val priorityElement = kotlin.coroutines.coroutineContext[RiotApiService.RiotCallPriorityElement]
+            val isLowPriorityRefresh = priorityElement?.priorityProvider?.invoke() == ApiPriority.LOW
+            val matchFetchConcurrency = if (isLowPriorityRefresh) {
+                LOW_PRIORITY_BACKFILL_CONCURRENCY
+            } else {
+                MAX_CONCURRENT_MATCH_FETCHES_PER_REFRESH
+            }
+            val matchFetchSemaphore = kotlinx.coroutines.sync.Semaphore(matchFetchConcurrency)
             val accumulator = MatchStatsAccumulator(puuid)
             val foldedSet = LinkedHashSet<String>()
             val excludedSet = LinkedHashSet<String>()
@@ -2191,6 +2200,9 @@ class PlayerCacheService(
             val matchesForParticipantIndexing = ArrayList<MatchDto>(MAX_MATCHES_FOR_PARTICIPANT_INDEXING)
 
             for ((chunkIndex, chunk) in chunks.withIndex()) {
+                if (chunkIndex > 0 && priorityElement?.priorityProvider?.invoke() == ApiPriority.LOW) {
+                    delay(LOW_PRIORITY_INTER_CHUNK_YIELD_MS)
+                }
                 if (chunkIndex > 0 && !hasMemoryHeadroomForSeasonBackfill()) {
                     stoppedForMemoryHeadroom = true
                     for (remIdx in chunkIndex until chunks.size) {
@@ -2370,10 +2382,10 @@ class PlayerCacheService(
                 }
             }
 
-            if (matchesForParticipantIndexing.isNotEmpty()) {
+            if (!isProgressiveColdFastPath && matchesForParticipantIndexing.isNotEmpty()) {
                 indexPlayersFromMatches(matchesForParticipantIndexing, region)
-                matchesForParticipantIndexing.clear()
             }
+            matchesForParticipantIndexing.clear()
 
             // Build ordered candidate folded list preserving Riot's newest-first ordering across newly + previously folded IDs
             val effectiveBoundaryIdx = if (hitPreSeasonBoundary && firstPreSeasonMatchId != null) {
