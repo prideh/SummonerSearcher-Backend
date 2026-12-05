@@ -680,8 +680,20 @@ class RiotApiRateLimiter(
                     if (remoteCount > localCount) {
                         val diff = remoteCount - localCount
                         logger.trace("[{}] Syncing count: Local {} < Remote {}. Adding {} fake entries.", name, localCount, remoteCount, diff)
-                        repeat(diff) {
-                            timestamps.addLast(now)
+                        val windowStart = (now - windowMs / 2).coerceAtLeast(0L)
+                        val span = (now - windowStart).coerceAtLeast(0L)
+                        if (diff == 1 || span == 0L) {
+                            repeat(diff) { timestamps.addLast(now) }
+                        } else {
+                            for (i in 0 until diff) {
+                                val syntheticTs = windowStart + (span * i) / (diff - 1)
+                                timestamps.addLast(syntheticTs)
+                            }
+                        }
+                        if (localCount > 0 && timestamps.size > 1) {
+                            val sorted = timestamps.sorted()
+                            timestamps.clear()
+                            timestamps.addAll(sorted)
                         }
                     }
                 }

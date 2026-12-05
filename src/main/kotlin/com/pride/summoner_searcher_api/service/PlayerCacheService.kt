@@ -235,7 +235,7 @@ class PlayerCacheService(
     }
 
     private fun measureDistinctLiveMatchDtos(
-        perDtoBytesCache: java.util.IdentityHashMap<MatchDto, Long>,
+        perDtoBytesCache: MutableMap<String, Long>,
         vararg collections: Iterable<MatchDto?>?
     ): Pair<Int, Long> {
         val identitySet = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<MatchDto, Boolean>())
@@ -244,13 +244,20 @@ class PlayerCacheService(
             if (collection == null) continue
             for (dto in collection) {
                 if (dto != null && identitySet.add(dto)) {
-                    val dtoBytes = perDtoBytesCache.getOrPut(dto) {
+                    val matchIdKey = dto.metadata?.matchId?.trim()?.takeIf { it.isNotBlank() }
+                    val cachedBytes = if (matchIdKey != null) perDtoBytesCache[matchIdKey] else null
+                    val dtoBytes = if (cachedBytes != null) {
+                        cachedBytes
+                    } else {
                         var count = 0L
                         val countingOut = object : java.io.OutputStream() {
                             override fun write(b: Int) { count++ }
                             override fun write(b: ByteArray, off: Int, len: Int) { count += len }
                         }
                         runCatching { objectMapper.writeValue(countingOut, dto) }
+                        if (matchIdKey != null) {
+                            perDtoBytesCache[matchIdKey] = count
+                        }
                         count
                     }
                     totalJsonBytes += dtoBytes
@@ -2180,7 +2187,7 @@ class PlayerCacheService(
             var missingSeasonFetchCount = 0
             var recent20BackfillCount = 0
             var skippedOlderBackfillCount = 0
-            val perDtoBytesCache = java.util.IdentityHashMap<MatchDto, Long>()
+            val perDtoBytesCache = HashMap<String, Long>()
             val (initLiveDtos, initLiveBytes) = measureDistinctLiveMatchDtos(perDtoBytesCache, cachedProfile?.recentMatches)
             var peakLiveMatchDtos = initLiveDtos
             var peakCrossChunkRetainedMatchDtos = initLiveDtos
@@ -2250,8 +2257,16 @@ class PlayerCacheService(
                     )
                 }
 
+                val matchFetchContext = if (isProgressiveColdFastPath) {
+                    RiotApiService.RiotCallPriorityElement(
+                        priorityProvider = { ApiPriority.HIGH },
+                        maxRetriesOverride = 1
+                    )
+                } else {
+                    kotlin.coroutines.EmptyCoroutineContext
+                }
                 val fetchedMatches = missingIds.map { matchId ->
-                    async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                    async(context = matchFetchContext, start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                         matchFetchSemaphore.acquire()
                         try {
                             riotApiService.getMatchById(matchId, region)

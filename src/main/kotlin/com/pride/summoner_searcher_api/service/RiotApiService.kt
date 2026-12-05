@@ -333,7 +333,8 @@ class RiotApiService @org.springframework.beans.factory.annotation.Autowired con
 
     internal class RiotCallPriorityElement(
         val priorityProvider: () -> ApiPriority,
-        val promotionSignal: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+        val promotionSignal: kotlinx.coroutines.CompletableDeferred<Unit>? = null,
+        val maxRetriesOverride: Int? = null
     ) : kotlin.coroutines.AbstractCoroutineContextElement(RiotCallPriorityElement) {
         companion object Key : kotlin.coroutines.CoroutineContext.Key<RiotCallPriorityElement>
     }
@@ -383,8 +384,8 @@ class RiotApiService @org.springframework.beans.factory.annotation.Autowired con
         apiCall: () -> ResponseEntity<T>?
     ): T? {
         var attempts = 0
-        val effectiveMaxRetries = maxRetries.coerceAtLeast(0)
         val priorityContext = kotlin.coroutines.coroutineContext[RiotCallPriorityElement]
+        val effectiveMaxRetries = (priorityContext?.maxRetriesOverride ?: maxRetries).coerceAtLeast(0)
         fun resolveEffectivePriority(): ApiPriority {
             if (priority == ApiPriority.LOW) return ApiPriority.LOW
             return priorityContext?.priorityProvider?.invoke() ?: priority

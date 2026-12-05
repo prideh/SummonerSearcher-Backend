@@ -119,4 +119,25 @@ class RiotApiRateLimiterTest {
         rateLimiter.acquirePermit(region, ApiPriority.LOW)
         assertTrue(currentTime - throttledLowStart >= 1000L, "LOW priority request above 80% threshold must wait for window expiry")
     }
+
+    @Test
+    fun `syncCount distributes remote counts over prior half-window instead of pinning all at now`() = runTest {
+        val timeProvider = TestTimeProvider(this)
+        val rateLimiter = RiotApiRateLimiter(timeProvider)
+        val region = "na1"
+
+        // Advance virtual clock past 120s so half-window timestamps sit cleanly in [now - 60_000, now]
+        testScheduler.advanceTimeBy(120_000L)
+
+        // Simulate first Riot API response after deploy reporting 95/100 used in the 120s window
+        rateLimiter.updateLimits(region, "20:1,100:120", "1:1,95:120")
+
+        // 5 permits remain immediately; the 6th hits 100 and should wait at most ~60s (half-window), not 120s
+        val start = currentTime
+        repeat(6) {
+            rateLimiter.acquirePermit(region, ApiPriority.HIGH)
+        }
+        val elapsed = currentTime - start
+        assertTrue(elapsed in 50_000L..65_000L, "Expected oldest synced permit to age out in ~60s, took ${elapsed}ms")
+    }
 }
