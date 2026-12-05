@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [ main, master, mem/candidate-512m, fix/collector-session-hard-cap, feat/durable-cohort-cell-aggregates, feat/collector-session-memory-series, feat/scalar-patch-metadata-queries, feat/cached-player-exact-ingestion ]
+    branches: [ main, master, 'ci/**', mem/candidate-512m, fix/collector-session-hard-cap, feat/durable-cohort-cell-aggregates, feat/collector-session-memory-series, feat/scalar-patch-metadata-queries, feat/cached-player-exact-ingestion ]
   pull_request:
     branches: [ main, master, mem/candidate-512m, fix/collector-session-hard-cap, feat/durable-cohort-cell-aggregates ]
 
@@ -17,6 +17,12 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
         cache: 'gradle'
+    - name: Ensure PostgreSQL server binaries for isolated-Postgres tests
+      run: |
+        if ! [ -x /usr/lib/postgresql/16/bin/initdb ] && ! [ -x /usr/lib/postgresql/15/bin/initdb ] && ! [ -x /usr/lib/postgresql/14/bin/initdb ]; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql
+        fi
     - name: Grant execute permission for gradlew and preflight script
       run: chmod +x gradlew scripts/preflight.sh
     - name: Run shared preflight (compileKotlin compileTestKotlin + full test)
