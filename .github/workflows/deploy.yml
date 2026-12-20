@@ -1,0 +1,60 @@
+name: Deploy Backend
+
+# Deploys to the production server after "Backend CI" has passed on a push to master.
+# Failure modes are safe by construction (see deploy/release.sh): a failed build or a failed
+# health check leaves the currently running release untouched.
+on:
+  workflow_run:
+    workflows: [ "Backend CI" ]
+    types: [ completed ]
+    branches: [ master ]
+
+# Never run two backend deploys at once; a newer pending run replaces an older pending one,
+# but an in-flight deploy is never cancelled halfway.
+concurrency:
+  group: deploy-backend-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+    - name: Check out the exact commit CI verified
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.workflow_run.head_sha }}
+
+    - name: Configure SSH to the production server
+      env:
+        DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      run: |
+        install -m 700 -d ~/.ssh
+        printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+        chmod 600 ~/.ssh/deploy_key
+        printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        cat > ~/.ssh/config <<EOF
+        Host summoner-prod
+          HostName ${DEPLOY_HOST}
+          User ${DEPLOY_USER}
+          Port ${DEPLOY_PORT:-22}
+          IdentityFile ~/.ssh/deploy_key
+          IdentitiesOnly yes
+          StrictHostKeyChecking yes
+          ServerAliveInterval 30
+        EOF
+
+    - name: Build on server, health-check candidate, promote
+      env:
+        DEPLOY_SSH: summoner-prod
+        DEPLOY_REMOTE_DIR: ${{ vars.DEPLOY_REMOTE_DIR }}
+      run: bash deploy/deploy.sh "${{ github.event.workflow_run.head_sha }}"
