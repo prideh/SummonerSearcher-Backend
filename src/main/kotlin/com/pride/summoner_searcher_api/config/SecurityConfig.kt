@@ -66,6 +66,8 @@ class SecurityConfig(
                     .requestMatchers("/api/user/**").authenticated()
                     .requestMatchers("/api/ai/**").permitAll()
                     .requestMatchers("/api/sitemap.xml").permitAll()
+                    // Readiness probe used by the deploy pipeline (DB-only, no Riot calls)
+                    .requestMatchers("/api/health/ready").permitAll()
                     // Default security rule: Deny any request that doesn't match the rules above.
                     .anyRequest().denyAll()
             }
