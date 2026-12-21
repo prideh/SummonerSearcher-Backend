@@ -2,6 +2,7 @@ package com.pride.summoner_searcher_api.model
 
 import jakarta.persistence.*
 import org.springframework.security.core.GrantedAuthority
+import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.userdetails.UserDetails
 import java.time.Instant
 import java.time.LocalDateTime
@@ -96,8 +97,17 @@ class User(
     
     // --- UserDetails Implementation ---
 
-    /** Returns the authorities granted to the user. For now, this is an empty list as we don't use roles. */
-    override fun getAuthorities(): Collection<GrantedAuthority> = emptyList()
+    /**
+     * Returns the authorities granted to the user, derived from the persisted [role] column
+     * (e.g. `ADMIN` becomes `ROLE_ADMIN`) so URL rules such as `hasRole("ADMIN")` work.
+     * The user is reloaded from the database on every JWT-authenticated request, so role
+     * changes take effect without re-issuing tokens.
+     */
+    override fun getAuthorities(): Collection<GrantedAuthority> {
+        val normalizedRole = role.trim().uppercase()
+        if (normalizedRole.isEmpty()) return emptyList()
+        return listOf(SimpleGrantedAuthority("ROLE_$normalizedRole"))
+    }
 
     /** Returns the user's hashed password. This delegates to the `hashedPassword` property. */
     override fun getPassword(): String = this.hashedPassword

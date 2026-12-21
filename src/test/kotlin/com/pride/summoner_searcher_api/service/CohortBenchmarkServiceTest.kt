@@ -829,45 +829,26 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             )
             val runnerLoopback = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = sameProcessService,
-                configuredOperatorToken = "",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = testClock
             )
-            val runnerTokenProtected = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
-                cohortBenchmarkService = sameProcessService,
-                configuredOperatorToken = "secret-operator-token",
-                timeProvider = testClock
+            val controller = com.pride.summoner_searcher_api.controller.CohortCollectorAdminController(
+                runner = runnerLoopback,
+                cohortBenchmarkService = sameProcessService
             )
-            val controller = com.pride.summoner_searcher_api.controller.RiotApiController(
-                riotApiService = riotApiService,
-                challengerLeagueService = mockk(relaxed = true),
-                userService = mockk(relaxed = true),
-                summonerProfileService = mockk(relaxed = true),
-                redisCacheService = localRedis,
-                cohortBenchmarkService = sameProcessService,
-                overnightCohortCollectorRunner = runnerLoopback
-            )
+            val adminUser = com.pride.summoner_searcher_api.model.User(email = "admin@example.com", hashedPassword = "hash", role = "ADMIN")
+            val regularUser = com.pride.summoner_searcher_api.model.User(email = "user@example.com", hashedPassword = "hash", role = "USER")
 
-            // 1. Authorization guard checks: reject external IP and proxied X-Forwarded-For when no token is configured
-            val externalReq = org.springframework.mock.web.MockHttpServletRequest().apply {
-                remoteAddr = "203.0.113.42"
-            }
-            val proxiedLoopbackReq = org.springframework.mock.web.MockHttpServletRequest().apply {
-                remoteAddr = "127.0.0.1"
-                addHeader("X-Forwarded-For", "198.51.100.9")
-            }
-            val directLoopbackReq = org.springframework.mock.web.MockHttpServletRequest().apply {
-                remoteAddr = "127.0.0.1"
-            }
-
-            val forbiddenExternal = controller.startOrResumeCohortCollector(
-                region = "euw1",
-                async = false,
-                httpRequest = externalReq
-            )
-            val forbiddenProxied = controller.getCohortCollectorStatus(
-                region = "euw1",
-                httpRequest = proxiedLoopbackReq
-            )
+            // 1. Authorization guard checks: non-admin users and unauthenticated calls are rejected, regardless of headers
+            val forbiddenStart = runCatching {
+                controller.start(user = regularUser, region = "euw1")
+            }.exceptionOrNull()
+            val forbiddenStatus = runCatching {
+                controller.getStatus(user = regularUser, region = "euw1")
+            }.exceptionOrNull()
+            val unauthenticatedStop = runCatching {
+                controller.stop(user = null, region = "euw1")
+            }.exceptionOrNull()
 
             // 2. Simulate foreground user traffic in the SAME process populating headers & activeUserRequests
             sharedRateLimiter.updateLimits(
@@ -879,41 +860,37 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 methodCountHeader = "4:10"
             )
             sharedRateLimiter.beginUserRequest("euw1")
-            val liveStatusDuringUserReq = controller.getCohortCollectorStatus(
-                region = "euw1",
-                httpRequest = directLoopbackReq
+            val liveStatusDuringUserReq = controller.getStatus(
+                user = adminUser,
+                region = "euw1"
             )
             sharedRateLimiter.endUserRequest("euw1")
 
-            // 3. Synchronous start/resume in same process (network OFF by default -> cache-only + checkpoint)
-            val startResp = controller.startOrResumeCohortCollector(
+            // 3. Synchronous bounded start/resume in same process (network OFF by default -> cache-only + checkpoint)
+            val startResp = runnerLoopback.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 5,
                 pauseDelayMs = 0L,
-                async = false,
-                httpRequest = directLoopbackReq
+                async = false
             )
 
-            // 4. Operator stop marks checkpoint as STOPPED_BY_OPERATOR
-            val stopResp = controller.stopCohortCollector(
+            // 4. Admin stop marks checkpoint as STOPPED_BY_OPERATOR
+            val stopResp = controller.stop(
+                user = adminUser,
                 region = "euw1",
-                patch = "16.7",
-                httpRequest = directLoopbackReq
+                patch = "16.7"
             )
 
             // 5. Invalid region / patch validation without touching Redis
             val invalidRegionResp = runnerLoopback.startOrResumeGuarded(region = "bad_region", async = false)
             val invalidPatchResp = runnerLoopback.startOrResumeGuarded(region = "euw1", targetPatch = "bad-patch", async = false)
 
-            Then("it should enforce loopback/token authorization, share live in-process rate-limit headers and foreground counts, and checkpoint start/stop state cleanly") {
-                forbiddenExternal.statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
-                forbiddenProxied.statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
-
-                runnerTokenProtected.isAuthorizedOperatorRequest("127.0.0.1", providedToken = null) shouldBe false
-                runnerTokenProtected.isAuthorizedOperatorRequest("127.0.0.1", providedToken = "wrong-token") shouldBe false
-                runnerTokenProtected.isAuthorizedOperatorRequest("203.0.113.42", providedToken = "secret-operator-token") shouldBe true
+            Then("it should require an authenticated ADMIN user, share live in-process rate-limit headers and foreground counts, and checkpoint start/stop state cleanly") {
+                (forbiddenStart as org.springframework.web.server.ResponseStatusException).statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
+                (forbiddenStatus as org.springframework.web.server.ResponseStatusException).statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
+                (unauthenticatedStop as org.springframework.web.server.ResponseStatusException).statusCode shouldBe org.springframework.http.HttpStatus.UNAUTHORIZED
 
                 // Same-process status sees live headers and foreground request count from sharedRateLimiter
                 val liveBody = liveStatusDuringUserReq.body!!
@@ -924,11 +901,10 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 liveBody.rateLimitVerification.activeUserRequests shouldBe 1
                 liveBody.rateLimitVerification.foregroundYieldActive shouldBe true
 
-                val startedBody = startResp.body!!
-                startedBody.action shouldBe "COMPLETED_SYNCHRONOUS_RUN"
-                startedBody.runningInProcess shouldBe false
-                startedBody.checkpoint?.lastStopReason shouldBe "NETWORK_COLLECTION_DISABLED_BY_CONFIG"
-                startedBody.checkpoint?.totalNetworkCallsMade shouldBe 0
+                startResp.action shouldBe "COMPLETED_SYNCHRONOUS_RUN"
+                startResp.runningInProcess shouldBe false
+                startResp.checkpoint?.lastStopReason shouldBe "NETWORK_COLLECTION_DISABLED_BY_CONFIG"
+                startResp.checkpoint?.totalNetworkCallsMade shouldBe 0
 
                 val stoppedBody = stopResp.body!!
                 stoppedBody.action shouldBe "STOPPED"
@@ -990,36 +966,25 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             )
             val probeRunner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = probeService,
-                configuredOperatorToken = "",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = testClock
             )
-            val probeController = com.pride.summoner_searcher_api.controller.RiotApiController(
-                riotApiService = probeRiotApi,
-                challengerLeagueService = mockk(relaxed = true),
-                userService = mockk(relaxed = true),
-                summonerProfileService = mockk(relaxed = true),
-                redisCacheService = probeRedis,
-                cohortBenchmarkService = probeService,
-                overnightCohortCollectorRunner = probeRunner
+            val probeController = com.pride.summoner_searcher_api.controller.CohortCollectorAdminController(
+                runner = probeRunner,
+                cohortBenchmarkService = probeService
             )
+            val probeAdmin = com.pride.summoner_searcher_api.model.User(email = "admin@example.com", hashedPassword = "hash", role = "ADMIN")
+            val probeNonAdmin = com.pride.summoner_searcher_api.model.User(email = "user@example.com", hashedPassword = "hash", role = "USER")
 
-            val externalReq = org.springframework.mock.web.MockHttpServletRequest().apply {
-                remoteAddr = "198.51.100.77"
-            }
-            val loopbackReq = org.springframework.mock.web.MockHttpServletRequest().apply {
-                remoteAddr = "127.0.0.1"
-            }
-
-            // 1. External caller is rejected with 403 Forbidden
-            val forbiddenProbe = probeController.probeCohortCollectorRateLimits(
-                region = "euw1",
-                httpRequest = externalReq
-            )
+            // 1. Non-admin caller is rejected with 403 Forbidden
+            val forbiddenProbe = runCatching {
+                probeController.probe(user = probeNonAdmin, region = "euw1")
+            }.exceptionOrNull()
 
             // 2. No cached seed in Redis -> 0 Riot calls, initializes baseline checkpoint
-            val noSeedProbe = probeController.probeCohortCollectorRateLimits(
-                region = "euw1",
-                httpRequest = loopbackReq
+            val noSeedProbe = probeController.probe(
+                user = probeAdmin,
+                region = "euw1"
             ).body!!
 
             // 3. Populate cached EUW Challenger leaderboard seed ("leaderboard:euw1::RANKED_SOLO_5x5")
@@ -1052,18 +1017,18 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
 
             // 4. Foreground user request active -> aborts before making any call
             probeRateLimiter.beginUserRequest("euw1")
-            val fgPausedProbe = probeController.probeCohortCollectorRateLimits(
-                region = "euw1",
-                httpRequest = loopbackReq
+            val fgPausedProbe = probeController.probe(
+                user = probeAdmin,
+                region = "euw1"
             ).body!!
             probeRateLimiter.endUserRequest("euw1")
             clockMs.addAndGet(3_000L)
 
             // 5. Service 429 Retry-After active -> aborts before making any call
             probeRateLimiter.recordRetryAfter("euw1", 0L, "service")
-            val retryPausedProbe = probeController.probeCohortCollectorRateLimits(
-                region = "euw1",
-                httpRequest = loopbackReq
+            val retryPausedProbe = probeController.probe(
+                user = probeAdmin,
+                region = "euw1"
             ).body!!
             clockMs.addAndGet(11_000L)
 
@@ -1116,19 +1081,19 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 null
             }
 
-            val verifiedProbe = probeController.probeCohortCollectorRateLimits(
-                region = "euw1",
-                httpRequest = loopbackReq
+            val verifiedProbe = probeController.probe(
+                user = probeAdmin,
+                region = "euw1"
             ).body!!
 
             // 7. Second probe call when already verified makes 0 Riot API calls
-            val repeatProbe = probeController.probeCohortCollectorRateLimits(
-                region = "euw1",
-                httpRequest = loopbackReq
+            val repeatProbe = probeController.probe(
+                user = probeAdmin,
+                region = "euw1"
             ).body!!
 
             Then("it should enforce max 1 call per required endpoint, respect foreground and Retry-After pauses, verify all 3 method headers with network still OFF, and make 0 calls once verified") {
-                forbiddenProbe.statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
+                (forbiddenProbe as org.springframework.web.server.ResponseStatusException).statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
 
                 noSeedProbe.probeStatus shouldBe "NO_CACHED_SEED_PUUID_AVAILABLE"
                 noSeedProbe.totalProbeCallsMade shouldBe 0
@@ -1372,7 +1337,7 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             )
             val durableRunner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = durableService,
-                configuredOperatorToken = "",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = testClock
             )
 
@@ -1668,7 +1633,7 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             )
             val memRunner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = memService,
-                configuredOperatorToken = "",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = testClock
             )
 
@@ -1962,7 +1927,7 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             )
             val capRunner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = capService,
-                configuredOperatorToken = "",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = testClock
             )
 
@@ -2168,7 +2133,7 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             )
             val errRunner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = errService,
-                configuredOperatorToken = "",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = testClock
             )
 
@@ -2490,8 +2455,7 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 userService = mockk(relaxed = true),
                 summonerProfileService = mockk(relaxed = true),
                 redisCacheService = evictRedis,
-                cohortBenchmarkService = durableService,
-                overnightCohortCollectorRunner = null
+                cohortBenchmarkService = durableService
             )
 
             // 50 distinct DIAMOND TOP players:
@@ -2635,8 +2599,7 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 userService = mockk(relaxed = true),
                 summonerProfileService = mockk(relaxed = true),
                 redisCacheService = evictRedis,
-                cohortBenchmarkService = restartedService,
-                overnightCohortCollectorRunner = null
+                cohortBenchmarkService = restartedService
             )
 
             // Query /cohorts/euw1 and /cohorts/euw1/report when Redis has 0 matches!
@@ -3181,7 +3144,7 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             )
             val runner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = memService,
-                configuredOperatorToken = "test-op-token",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = timeProvider
             )
 
@@ -3884,38 +3847,32 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             // 6. Controller POST-only endpoint & operator auth verification
             val runner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = cleanWiredService,
-                configuredOperatorToken = "secret-ingest-token",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = timeProvider
             )
-            val controller = com.pride.summoner_searcher_api.controller.RiotApiController(
-                riotApiService = exactRiotApi,
-                challengerLeagueService = mockk(relaxed = true),
-                userService = mockk(relaxed = true),
-                summonerProfileService = mockk(relaxed = true),
-                redisCacheService = exactRedis,
-                cohortBenchmarkService = cleanWiredService,
-                overnightCohortCollectorRunner = runner
+            val controller = com.pride.summoner_searcher_api.controller.CohortCollectorAdminController(
+                runner = runner,
+                cohortBenchmarkService = cleanWiredService
             )
-            val request = org.springframework.mock.web.MockHttpServletRequest().apply {
-                remoteAddr = "203.0.113.50"
-            }
-            val forbiddenControllerResp = controller.ingestCachedPlayerForCohort(
+            val ingestAdmin = com.pride.summoner_searcher_api.model.User(email = "admin@example.com", hashedPassword = "hash", role = "ADMIN")
+            val ingestNonAdmin = com.pride.summoner_searcher_api.model.User(email = "user@example.com", hashedPassword = "hash", role = "USER")
+            val forbiddenControllerError = runCatching {
+                controller.ingestCached(
+                    user = ingestNonAdmin,
+                    region = "euw1",
+                    puuid = selectedPuuid,
+                    patch = "16.22"
+                )
+            }.exceptionOrNull()
+            val authorizedControllerResp = controller.ingestCached(
+                user = ingestAdmin,
                 region = "euw1",
                 puuid = selectedPuuid,
                 patch = "16.22",
-                operatorToken = "wrong-token",
-                httpRequest = request
+                matchIds = listOf("EUW1_EXACT_11")
             )
-            val authorizedControllerResp = controller.ingestCachedPlayerForCohort(
-                region = "euw1",
-                puuid = selectedPuuid,
-                patch = "16.22",
-                matchIds = listOf("EUW1_EXACT_11"),
-                operatorToken = "secret-ingest-token",
-                httpRequest = request
-            )
-            val ingestEndpointMethod = com.pride.summoner_searcher_api.controller.RiotApiController::class.java.methods
-                .single { it.name == "ingestCachedPlayerForCohort" }
+            val ingestEndpointMethod = com.pride.summoner_searcher_api.controller.CohortCollectorAdminController::class.java.methods
+                .single { it.name == "ingestCached" }
             val postMappingAnn = ingestEndpointMethod.getAnnotation(org.springframework.web.bind.annotation.PostMapping::class.java)
             val reqMappingAnn = ingestEndpointMethod.getAnnotation(org.springframework.web.bind.annotation.RequestMapping::class.java)
 
@@ -3987,7 +3944,7 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 // Controller POST-only & operator auth
                 postMappingAnn shouldNotBe null
                 reqMappingAnn shouldBe null
-                forbiddenControllerResp.statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
+                (forbiddenControllerError as org.springframework.web.server.ResponseStatusException).statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
                 authorizedControllerResp.statusCode shouldBe org.springframework.http.HttpStatus.OK
                 authorizedControllerResp.body!!.status shouldBe "COMPLETED"
                 authorizedControllerResp.body!!.netNewSamplesPersisted shouldBe 1
@@ -4470,21 +4427,14 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             )
             val seedRunner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = seedService,
-                configuredOperatorToken = "operator-secret-123",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = testClock
             )
-            val seedController = com.pride.summoner_searcher_api.controller.RiotApiController(
-                riotApiService = seedRiot,
-                challengerLeagueService = mockk(relaxed = true),
-                userService = mockk(relaxed = true),
-                summonerProfileService = mockk(relaxed = true),
-                redisCacheService = seedRedis,
-                cohortBenchmarkService = seedService,
-                overnightCohortCollectorRunner = seedRunner
+            val seedController = com.pride.summoner_searcher_api.controller.CohortCollectorAdminController(
+                runner = seedRunner,
+                cohortBenchmarkService = seedService
             )
-            val httpReq = org.springframework.mock.web.MockHttpServletRequest().apply {
-                remoteAddr = "203.0.113.10"
-            }
+            val seedNonAdmin = com.pride.summoner_searcher_api.model.User(email = "user@example.com", hashedPassword = "hash", role = "USER")
 
             val tail499 = (1..499).map { "uncached-pending-$it" }
             val baselineCheckpoint499 = CohortCollectorCheckpointDto(
@@ -4511,84 +4461,72 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             savedCheckpoints["cohort:collector:checkpoint:euw1:latest"] = baselineCheckpoint499
 
             // 1. Auth guard on seeded start
-            val unauthorizedResp = seedController.startOrResumeCohortCollector(
-                region = "euw1",
-                patch = "16.7",
-                maxBatches = 1,
-                batchSize = 1,
-                maxTotalProductiveBatches = 1,
-                maxTotalNetworkCalls = 15,
-                seedPuuids = listOf("fresh-challenger-seed"),
-                async = false,
-                operatorToken = "wrong-token",
-                httpRequest = httpReq
-            )
+            val unauthorizedError = runCatching {
+                seedController.start(
+                    user = seedNonAdmin,
+                    region = "euw1",
+                    maxBatches = 1,
+                    batchSize = 1,
+                    seedPuuids = listOf("fresh-challenger-seed")
+                )
+            }.exceptionOrNull()
+            val continuousNotArmedAfterUnauthorized = seedRunner.getStatus("euw1", "16.7").continuousMode == false
 
             // 2. Named seed limits (25 max count, 250 max length, format checks) rejected before lock/mutation
-            val tooManySeedsResp = seedController.startOrResumeCohortCollector(
+            val tooManySeedsResp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 seedPuuids = (1..26).map { "seed-$it" },
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
-            val overLengthSeedResp = seedController.startOrResumeCohortCollector(
+                async = false
+            )
+            val overLengthSeedResp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 seedPuuids = listOf("x".repeat(251)),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
-            val malformedSeedResp = seedController.startOrResumeCohortCollector(
+                async = false
+            )
+            val malformedSeedResp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 seedPuuids = listOf("bad,seed"),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
             val lockAcquireCountAfterInvalidFormat = lockAcquireCount
 
             // 3. Reject seeds exceeding 500 total queue BEFORE mutation (499 pending + 2 net-new seeds = 501 > 500)
-            val exceed500From499Resp = seedController.startOrResumeCohortCollector(
+            val exceed500From499Resp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 maxTotalProductiveBatches = 1,
                 maxTotalNetworkCalls = 15,
                 seedPuuids = listOf("fresh-challenger-seed", "extra-new-seed-2"),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
 
             // Also test 500 full pending queue + 1 net-new seed (500 + 1 = 501 > 500) rejected before mutation
             val tail500 = (1..500).map { "uncached-pending-$it" }
             val full500Checkpoint = baselineCheckpoint499.copy(pendingCandidatePuuids = tail500)
             savedCheckpoints["cohort:collector:checkpoint:euw1:16.7"] = full500Checkpoint
             savedCheckpoints["cohort:collector:checkpoint:euw1:latest"] = full500Checkpoint
-            val exceed500From500Resp = seedController.startOrResumeCohortCollector(
+            val exceed500From500Resp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 maxTotalProductiveBatches = 1,
                 maxTotalNetworkCalls = 15,
                 seedPuuids = listOf("fresh-challenger-seed"),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
             val checkpointAfterCapacityReject = savedCheckpoints["cohort:collector:checkpoint:euw1:16.7"]!!
 
             // 3b. Stale-patch advance (16.6 -> 16.7) capacity test + seed-only runner latest fallback:
             //     Checkpoint on 16.6 (stored only at "latest", with "16.7" key absent) has 490 pending + 10 processedPuuids.
             //     On patch advance to 16.7, all 10 old processedPuuids are requeued into pendingQueue (490 + 10 = 500).
             //     Adding 1 net-new seed ("fresh-challenger-seed") would make 501 > 500 and truncate "old-proc-10", so both
-            //     wouldExceedPendingQueueCap(..., checkpointStalePatchAdvance = true) and startOrResumeCohortCollector MUST refuse before mutation.
+            //     wouldExceedPendingQueueCap(..., checkpointStalePatchAdvance = true) and startOrResumeGuarded MUST refuse before mutation.
             val staleAdvancePending490 = (1..490).map { "uncached-pending-$it" }
             val staleAdvanceProcessed10 = (1..10).map { "old-proc-$it" }.toSet()
             val stalePatch166Checkpoint = baselineCheckpoint499.copy(
@@ -4611,36 +4549,32 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 seedPuuids = listOf("old-proc-1"),
                 checkpointStalePatchAdvance = true
             )
-            val exceed500OnStalePatchAdvanceResp = seedController.startOrResumeCohortCollector(
+            val exceed500OnStalePatchAdvanceResp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 maxTotalProductiveBatches = 1,
                 maxTotalNetworkCalls = 15,
                 seedPuuids = listOf("fresh-challenger-seed"),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
             val patch167CheckpointStillAbsentAfterStaleReject = !savedCheckpoints.containsKey("cohort:collector:checkpoint:euw1:16.7")
 
             // Verify unseeded startOrResumeGuarded does NOT use the latest fallback in startOrResumeInternal when patch="16.7" is absent:
             // Because existingCheckpoint for ("euw1", "16.7") is null, sessionBaselineNetworkCalls is set to 0 (not 42 from "latest"),
             // so when runResumableLowPriorityCollectorBatch loads "latest" (totalNetworkCallsMade = 42) with maxTotalNetworkCalls = 10,
             // currentSessionNetworkCalls() is 42 - 0 = 42 >= 10 -> immediately stops with SESSION_NETWORK_CALL_CAP_REACHED and 0 new Riot calls.
-            val unseededNoLatestFallbackResp = seedController.startOrResumeCohortCollector(
+            val unseededNoLatestFallbackResp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 maxTotalProductiveBatches = 1,
                 maxTotalNetworkCalls = 10,
                 seedPuuids = emptyList(),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
 
             // 3c. Verify runner lock + running flag cleanup if seeded admission check throws, and verify unseeded service batch
             //     does NOT call isCheckpointStalePatchAdvance before pre-scan memory check:
@@ -4650,30 +4584,19 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             } throws RuntimeException("simulated-ddragon-redis-failure")
             val throwingAdmissionRunner = com.pride.summoner_searcher_api.scheduler.OvernightCohortCollectorRunner(
                 cohortBenchmarkService = throwingAdmissionService,
-                configuredOperatorToken = "operator-secret-123",
+                sessionStore = com.pride.summoner_searcher_api.scheduler.InMemoryCohortCollectorSessionStore(),
                 timeProvider = testClock
             )
-            val throwingAdmissionController = com.pride.summoner_searcher_api.controller.RiotApiController(
-                riotApiService = seedRiot,
-                challengerLeagueService = mockk(relaxed = true),
-                userService = mockk(relaxed = true),
-                summonerProfileService = mockk(relaxed = true),
-                redisCacheService = seedRedis,
-                cohortBenchmarkService = throwingAdmissionService,
-                overnightCohortCollectorRunner = throwingAdmissionRunner
-            )
             val seededAdmissionThrown = org.junit.jupiter.api.Assertions.assertThrows(RuntimeException::class.java) {
-                throwingAdmissionController.startOrResumeCohortCollector(
+                throwingAdmissionRunner.startOrResumeGuarded(
                     region = "euw1",
-                    patch = "16.7",
+                    targetPatch = "16.7",
                     maxBatches = 1,
                     batchSize = 1,
                     maxTotalProductiveBatches = 1,
                     maxTotalNetworkCalls = 15,
                     seedPuuids = listOf("fresh-challenger-seed"),
-                    async = false,
-                    operatorToken = "operator-secret-123",
-                    httpRequest = httpReq
+                    async = false
                 )
             }
             val lockReleasedAfterSeededAdmissionException = !activeLockHeld
@@ -4719,16 +4642,14 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
 
             // 4. Lock guard when Redis lock is already held
             activeLockHeld = true
-            val lockedResp = seedController.startOrResumeCohortCollector(
+            val lockedResp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 seedPuuids = listOf("fresh-challenger-seed"),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
             activeLockHeld = false
 
             // 5. Seeded 1-batch / 15-call finite run with 1 initial pause retry:
@@ -4827,9 +4748,9 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 }
             }
 
-            val seededRunStatus = seedController.startOrResumeCohortCollector(
+            val seededRunStatus = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 pauseDelayMs = 1L,
@@ -4837,10 +4758,8 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 maxTotalProductiveBatches = 1,
                 maxTotalNetworkCalls = 15,
                 seedPuuids = listOf("already-done-seed", "fresh-challenger-seed"),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
 
             // Restore CHALLENGER:TOP to 192 games so subsequent Challenger seeds in Steps 6-8 also enter Step C
             seedService.putInMemoryDurableCellStateForTest(initialChalTopState)
@@ -4865,9 +4784,9 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 arg<java.util.concurrent.atomic.AtomicInteger>(3).incrementAndGet()
                 null
             }
-            val manualChunk1Status = seedController.startOrResumeCohortCollector(
+            val manualChunk1Status = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 pauseDelayMs = 1L,
@@ -4875,10 +4794,8 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 maxTotalProductiveBatches = 2,
                 maxTotalNetworkCalls = 15,
                 seedPuuids = listOf("manual-chunk-only-seed"),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
             // Remove manual-chunk-only-seed from processedPuuids in checkpoint so if scheduled auto-resume re-injected seedPuuids it would run again
             val cpAfterManualChunk1 = savedCheckpoints["cohort:collector:checkpoint:euw1:16.7"]!!
             val cpWithoutManualProcessed = cpAfterManualChunk1.copy(
@@ -4897,9 +4814,9 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 limiter.recordRetryAfter("euw1", 5L, "application")
                 emptyList()
             }
-            val status429 = seedController.startOrResumeCohortCollector(
+            val status429 = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 pauseDelayMs = 0L,
@@ -4907,10 +4824,8 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 maxTotalProductiveBatches = 1,
                 maxTotalNetworkCalls = 15,
                 seedPuuids = listOf("seed-429-test"),
-                async = false,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = false
+            )
             seedRunner.requestStop(region = "euw1", targetPatch = "16.7")
             clockMs.addAndGet(10_000L)
 
@@ -4921,9 +4836,9 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 arg<java.util.concurrent.atomic.AtomicInteger>(6).incrementAndGet()
                 emptyList()
             }
-            val asyncStartResp = seedController.startOrResumeCohortCollector(
+            val asyncStartResp = seedRunner.startOrResumeGuarded(
                 region = "euw1",
-                patch = "16.7",
+                targetPatch = "16.7",
                 maxBatches = 1,
                 batchSize = 1,
                 pauseDelayMs = 0L,
@@ -4931,10 +4846,8 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
                 maxTotalProductiveBatches = 1,
                 maxTotalNetworkCalls = 15,
                 seedPuuids = listOf("async-challenger-seed"),
-                async = true,
-                operatorToken = "operator-secret-123",
-                httpRequest = httpReq
-            ).body!!
+                async = true
+            )
             var waitLoops = 0
             while (seedRunner.getStatus("euw1", "16.7").runningInProcess && waitLoops < 100) {
                 kotlinx.coroutines.delay(10L)
@@ -4943,7 +4856,8 @@ class CohortBenchmarkServiceTest : BehaviorSpec({
             val asyncFinalStatus = seedRunner.getStatus("euw1", "16.7")
 
             Then("it should enforce auth/locks/25-250-500 bounds before mutation, preserve processed progress and all 499 tail entries, retain seeds across pause retry without scheduled replay, and execute the DTO hook within 1 batch and 15 calls") {
-                unauthorizedResp.statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
+                (unauthorizedError as org.springframework.web.server.ResponseStatusException).statusCode shouldBe org.springframework.http.HttpStatus.FORBIDDEN
+                continuousNotArmedAfterUnauthorized shouldBe true
 
                 CohortBenchmarkService.MAX_EXPLICIT_SEED_PUUIDS shouldBe 25
                 CohortBenchmarkService.MAX_CANDIDATE_PUUID_LENGTH shouldBe 250
