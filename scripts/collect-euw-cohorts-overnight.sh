@@ -10,8 +10,11 @@ set -euo pipefail
 #     probe  : Guarded bounded diagnostic probe from cached EUW seed (max 1 LOW-priority call per missing required endpoint)
 #              to observe real App + Method headers BEFORE enabling bulk network collection.
 #     status : Read-only same-process status + rate-limit verification + checkpoint inspection.
-#     start  : Guarded same-process start/resume (runs bounded probe first if required headers are missing).
-#     stop   : Signals clean stop at next call boundary and saves checkpoint.
+#     start  : Arms the continuous (24/7) same-process session (runs bounded probe first if required headers are missing).
+#              The session keeps resuming and is re-armed after restarts/deploys until `stop`.
+#     stop   : Disarms the continuous session, stops at the next call boundary and saves checkpoint.
+# - Authentication: export COHORT_ADMIN_JWT=<access token of a user whose role is ADMIN>.
+#   Endpoints live under /api/admin/cohorts/{region}/collector/* and require role ADMIN.
 # - Network calls remain OFF by default on the server (cohort.network-collection.enabled=false).
 #   No guaranteed morning coverage is promised; zero paid AI calls or paid API plan changes are used.
 
@@ -25,24 +28,20 @@ BATCH_SIZE="${COLLECT_BATCH_SIZE:-25}"
 PAUSE_DELAY_MS="${COLLECT_PAUSE_MS:-2500}"
 MAX_PAUSE_CYCLES="${COLLECT_MAX_PAUSE_CYCLES:-240}"
 POLL_SECONDS="${COLLECT_POLL_SECONDS:-5}"
-WAIT_FOR_COMPLETION="${COLLECT_WAIT:-true}"
+WAIT_FOR_COMPLETION="${COLLECT_WAIT:-false}"
 BASE_URL="${COLLECT_BASE_URL:-http://127.0.0.1:${PORT:-8080}}"
-OPERATOR_TOKEN="${COHORT_OPERATOR_TOKEN:-}"
+ADMIN_JWT="${COHORT_ADMIN_JWT:-}"
+if [[ -z "${ADMIN_JWT}" ]]; then
+  echo "[cohort-collector] ERROR: COHORT_ADMIN_JWT is not set. Log in as a user whose role is ADMIN and export the access token (Authorization: Bearer)." >&2
+  exit 1
+fi
 
 http_get() {
   local url="$1"
   if command -v curl >/dev/null 2>&1; then
-    if [[ -n "${OPERATOR_TOKEN}" ]]; then
-      curl -fsS -H "Accept: application/json" -H "X-Cohort-Operator-Token: ${OPERATOR_TOKEN}" "${url}"
-    else
-      curl -fsS -H "Accept: application/json" "${url}"
-    fi
+    curl -fsS -H "Accept: application/json" -H "Authorization: Bearer ${ADMIN_JWT}" "${url}"
   elif command -v wget >/dev/null 2>&1; then
-    if [[ -n "${OPERATOR_TOKEN}" ]]; then
-      wget -qO- --header="Accept: application/json" --header="X-Cohort-Operator-Token: ${OPERATOR_TOKEN}" "${url}"
-    else
-      wget -qO- --header="Accept: application/json" "${url}"
-    fi
+    wget -qO- --header="Accept: application/json" --header="Authorization: Bearer ${ADMIN_JWT}" "${url}"
   else
     echo "[cohort-collector] ERROR: Neither curl nor wget is installed." >&2
     return 1
@@ -52,17 +51,9 @@ http_get() {
 http_post() {
   local url="$1"
   if command -v curl >/dev/null 2>&1; then
-    if [[ -n "${OPERATOR_TOKEN}" ]]; then
-      curl -fsS -X POST -H "Accept: application/json" -H "X-Cohort-Operator-Token: ${OPERATOR_TOKEN}" "${url}"
-    else
-      curl -fsS -X POST -H "Accept: application/json" "${url}"
-    fi
+    curl -fsS -X POST -H "Accept: application/json" -H "Authorization: Bearer ${ADMIN_JWT}" "${url}"
   elif command -v wget >/dev/null 2>&1; then
-    if [[ -n "${OPERATOR_TOKEN}" ]]; then
-      wget -qO- --post-data="" --header="Accept: application/json" --header="X-Cohort-Operator-Token: ${OPERATOR_TOKEN}" "${url}"
-    else
-      wget -qO- --post-data="" --header="Accept: application/json" "${url}"
-    fi
+    wget -qO- --post-data="" --header="Accept: application/json" --header="Authorization: Bearer ${ADMIN_JWT}" "${url}"
   else
     echo "[cohort-collector] ERROR: Neither curl nor wget is installed." >&2
     return 1
@@ -74,7 +65,7 @@ if [[ -n "${TARGET_PATCH}" ]]; then
   PATCH_PARAM="patch=${TARGET_PATCH}"
 fi
 
-STATUS_URL="${BASE_URL}/api/riot/cohorts/${REGION}/collector/status"
+STATUS_URL="${BASE_URL}/api/admin/cohorts/${REGION}/collector/status"
 if [[ -n "${PATCH_PARAM}" ]]; then
   STATUS_URL="${STATUS_URL}?${PATCH_PARAM}"
 fi
@@ -89,7 +80,7 @@ fi
 if [[ -n "${SEED_MATCH_ID}" ]]; then
   PROBE_QUERY="${PROBE_QUERY:+${PROBE_QUERY}&}seedMatchId=${SEED_MATCH_ID}"
 fi
-PROBE_URL="${BASE_URL}/api/riot/cohorts/${REGION}/collector/probe"
+PROBE_URL="${BASE_URL}/api/admin/cohorts/${REGION}/collector/probe"
 if [[ -n "${PROBE_QUERY}" ]]; then
   PROBE_URL="${PROBE_URL}?${PROBE_QUERY}"
 fi
@@ -119,7 +110,7 @@ case "${ACTION}" in
     echo "${PROBE_RESP}"
     ;;
   stop)
-    STOP_URL="${BASE_URL}/api/riot/cohorts/${REGION}/collector/stop"
+    STOP_URL="${BASE_URL}/api/admin/cohorts/${REGION}/collector/stop"
     if [[ -n "${PATCH_PARAM}" ]]; then
       STOP_URL="${STOP_URL}?${PATCH_PARAM}"
     fi
@@ -139,11 +130,9 @@ case "${ACTION}" in
       echo "[cohort-collector] Diagnostic probe response:"
       echo "${PROBE_RESP}"
     fi
-    START_QUERY="maxBatches=${MAX_BATCHES}&batchSize=${BATCH_SIZE}&pauseDelayMs=${PAUSE_DELAY_MS}&maxPauseCycles=${MAX_PAUSE_CYCLES}&async=true"
-    if [[ -n "${PATCH_PARAM}" ]]; then
-      START_QUERY="${START_QUERY}&${PATCH_PARAM}"
-    fi
-    START_URL="${BASE_URL}/api/riot/cohorts/${REGION}/collector/start?${START_QUERY}"
+    # Arms the continuous (24/7) session; it always follows the grounded current patch and keeps resuming until stop.
+    START_QUERY="maxBatches=${MAX_BATCHES}&batchSize=${BATCH_SIZE}&pauseDelayMs=${PAUSE_DELAY_MS}&maxPauseCycles=${MAX_PAUSE_CYCLES}"
+    START_URL="${BASE_URL}/api/admin/cohorts/${REGION}/collector/start?${START_QUERY}"
     START_RESP="$(http_post "${START_URL}")"
     echo "[cohort-collector] Start/resume response:"
     echo "${START_RESP}"

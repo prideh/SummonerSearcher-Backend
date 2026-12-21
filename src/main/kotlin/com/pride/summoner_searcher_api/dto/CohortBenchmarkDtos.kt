@@ -381,7 +381,15 @@ data class CohortCollectorStatusDto(
     val memoryHeadroom: MemoryHeadroomSnapshotDto? = null,
     val checkpoint: CohortCollectorCheckpointDto? = null,
     val sessionMemorySeries: List<CollectorSessionMemoryPointDto> = emptyList(),
-    val sessionMemoryDelta: CollectorSessionMemoryDeltaDto? = null
+    val sessionMemoryDelta: CollectorSessionMemoryDeltaDto? = null,
+    /** True for an admin-armed continuous session: no session caps, only an explicit stop disarms. */
+    val continuousMode: Boolean = false,
+    /** Continuous mode: earliest auto-resume instant while idling or backing off after errors (null = next tick). */
+    val nextAutoResumeNotBefore: Instant? = null,
+    /** Continuous mode: consecutive batch exceptions driving the exponential backoff (reset on a productive batch). */
+    val consecutiveErrorAborts: Int = 0,
+    /** Last automatic bounded diagnostic probe run by a continuous session. */
+    val lastAutoProbeAt: Instant? = null
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
