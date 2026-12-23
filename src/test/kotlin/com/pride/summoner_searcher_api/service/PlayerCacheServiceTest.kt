@@ -815,13 +815,13 @@ class PlayerCacheServiceTest : BehaviorSpec({
 
             Then("cached 450-match refresh should fetch only 20 matches (skipping 430 older backfills) while cold 450-match load fetches and caches all 450") {
                 cachedModeFetchedIds.size shouldBe 20
-                cachedMultiGetChunks.get() shouldBe 9
+                cachedMultiGetChunks.get() shouldBe 23
                 cached450Result?.recentMatches?.size shouldBe 20
                 cached450Result?.totalMatches shouldBe 450
                 cached450Result?.overallStats?.wins shouldBe 450
 
                 coldModeFetchedIds.size shouldBe 450
-                coldMultiGetChunks.get() shouldBe 9
+                coldMultiGetChunks.get() shouldBe 23
                 coldMatchWrites.get() shouldBe 450
                 cold450Result?.recentMatches?.size shouldBe 20
                 cold450Result?.totalMatches shouldBe 450
@@ -1870,10 +1870,10 @@ class PlayerCacheServiceTest : BehaviorSpec({
                 state2100.historyComplete shouldBe false
 
                 // 2. Prove actual live MatchDto bound:
-                //    - <= 70 distinct live MatchDto instances at peak across 2,100 matches (50 in current chunk + 20 cross-chunk cards/index)
+                //    - <= 40 distinct live MatchDto instances at peak across 2,100 matches (20 in current chunk + 20 cross-chunk cards/index)
                 //    - <= 20 distinct MatchDto instances retained across chunk boundaries
                 //    - SingleMatchAdditiveDelta holds zero MatchDto/MatchInfo/ParticipantDto fields
-                peakLiveMatchDtosDuring2100 shouldBe 70L
+                peakLiveMatchDtosDuring2100 shouldBe 40L
                 peakCrossChunkMatchDtosDuring2100 shouldBe 20L
                 deltaFieldTypes.none {
                     it == MatchDto::class.java ||

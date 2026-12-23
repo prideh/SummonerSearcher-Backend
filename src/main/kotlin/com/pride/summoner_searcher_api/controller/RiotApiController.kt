@@ -32,7 +32,8 @@ class RiotApiController(
     private val cohortBenchmarkService: com.pride.summoner_searcher_api.service.CohortBenchmarkService? = null,
     private val liveStatusService: com.pride.summoner_searcher_api.service.LiveStatusService? = null,
     private val leaderboardEnrichmentService: com.pride.summoner_searcher_api.service.LeaderboardEnrichmentService? = null,
-    private val playerCacheService: com.pride.summoner_searcher_api.service.PlayerCacheService? = null
+    private val playerCacheService: com.pride.summoner_searcher_api.service.PlayerCacheService? = null,
+    private val coldProfileLoadRateLimiter: com.pride.summoner_searcher_api.service.ColdProfileLoadRateLimiter? = null
 ) {
 
     /**
@@ -100,15 +101,20 @@ class RiotApiController(
         @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") refresh: Boolean = false,
         @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") progressive: Boolean = false,
         @org.springframework.web.bind.annotation.RequestParam(required = false) puuid: String? = null,
-        @CurrentUser user: User?
+        @CurrentUser user: User?,
+        request: jakarta.servlet.http.HttpServletRequest
     ): ResponseEntity<SummonerProfileDto?> = runBlocking {
+        // remoteAddr is already the real client IP (RemoteIpValve, server.forward-headers-strategy=native).
+        val coldLoadAdmission = coldProfileLoadRateLimiter?.admissionFor(request.remoteAddr)
+            ?: com.pride.summoner_searcher_api.service.ColdLoadAdmission.UNLIMITED
         val summonerProfile = summonerProfileService.getSummonerProfile(
             region = region,
             summonerName = summonerName,
             tagLine = tagLine,
             explicitRefresh = refresh,
             progressive = progressive,
-            puuidHint = puuid
+            puuidHint = puuid,
+            coldLoadAdmission = coldLoadAdmission
         )
 
         // If the summoner was found and we have a logged-in user, add the search to the user's recent search history.

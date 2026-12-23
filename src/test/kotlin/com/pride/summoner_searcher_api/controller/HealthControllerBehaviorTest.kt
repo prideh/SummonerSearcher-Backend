@@ -34,4 +34,17 @@ class HealthControllerBehaviorTest : BehaviorSpec({
             }
         }
     }
+
+    Given("The /api/health/live liveness probe used by the container HEALTHCHECK") {
+        When("the database is unreachable") {
+            Then("it still returns 200 UP without touching the database") {
+                val dataSource = mockk<DataSource> {
+                    every { getConnection() } throws SQLException("connection refused")
+                }
+                val response = HealthController(dataSource).live()
+                response.statusCode shouldBe HttpStatus.OK
+                response.body shouldBe mapOf("status" to "UP")
+            }
+        }
+    }
 })

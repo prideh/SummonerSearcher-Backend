@@ -728,7 +728,7 @@ class ProfileSpeedWorkstreamBenchmarkTest : FunSpec({
         coldAfterRiotCalls shouldBe 458
         coldBeforeRiotCalls shouldBe 458
         coldAfterPeakConcurrency shouldBeLessThanOrEqualTo 20
-        coldAfterPipelineBatches shouldBe 18 // 9 chunks of 50 matches split into 18 bounded <=25-entry / <=256KiB pipeline sub-batches (vs 450 single SETs)
+        coldAfterPipelineBatches shouldBe 23 // 23 chunks of <=20 matches, each fitting in one bounded <=25-entry / <=256KiB pipeline sub-batch (vs 450 single SETs)
         coldAfterSingleSets shouldBe 1 // Only 1 single SET for player:profile
         coldBeforeSingleSets shouldBe 451
         telemetryAfterCold["lastRefreshPeakLiveMatchDtos"]!! shouldBeLessThanOrEqualTo 70L
@@ -1372,7 +1372,9 @@ class ProfileSpeedWorkstreamBenchmarkTest : FunSpec({
             timeProvider = clock,
             playerSeasonStatsRepository = null,
             transactionTemplate = null,
-            objectMapper = mapper, memoryStatsProvider = healthyContainerMemoryStats
+            objectMapper = mapper,
+            memoryStatsProvider = healthyContainerMemoryStats,
+            maxQueuedUserRefreshes = 16
         )
         for (i in 1..96) {
             val p = "ro-conc-puuid-$i".padEnd(78, 'p')
@@ -1395,17 +1397,20 @@ class ProfileSpeedWorkstreamBenchmarkTest : FunSpec({
                     Thread.yield()
                 }
             }
-            val refreshWorkers = (1..16).map { w ->
-                async {
-                    for (k in 1..6) {
-                        val idx = (w - 1) * 6 + k
-                        val p = "ro-conc-puuid-$idx".padEnd(78, 'p')
-                        redisOnlyCache.getPlayerProfile(p, region, "RoConc$idx", "EUW", explicitRefresh = true)
+            try {
+                val refreshWorkers = (1..16).map { w ->
+                    async {
+                        for (k in 1..6) {
+                            val idx = (w - 1) * 6 + k
+                            val p = "ro-conc-puuid-$idx".padEnd(78, 'p')
+                            redisOnlyCache.getPlayerProfile(p, region, "RoConc$idx", "EUW", explicitRefresh = true)
+                        }
                     }
                 }
+                refreshWorkers.map { it.await() }
+            } finally {
+                stopMarkerSampling.set(true)
             }
-            refreshWorkers.map { it.await() }
-            stopMarkerSampling.set(true)
             markerSampler.await()
         }
         maxObservedSeasonMarkers.get() shouldBeLessThanOrEqualTo 64L
