@@ -99,11 +99,23 @@ class ProgressiveProfileTest {
             buildMatch(firstArg(), puuid)
         }
 
+        val healthyMemoryStats = object : MemoryStatsProvider {
+            override fun sample() = RawMemorySample(
+                jvmHeapUsedBytes = 64L * 1024L * 1024L,
+                jvmHeapCommittedBytes = 256L * 1024L * 1024L,
+                jvmHeapMaxBytes = 512L * 1024L * 1024L,
+                oldGenUsedBytes = 32L * 1024L * 1024L,
+                oldGenMaxBytes = 384L * 1024L * 1024L,
+                oldGenUsedAfterLastGcBytes = 32L * 1024L * 1024L
+            )
+        }
+
         val service = PlayerCacheService(
             redisCacheService = redisCacheService,
             riotApiService = riotApiService,
             indexedPlayerRepository = indexedPlayerRepository,
-            objectMapper = objectMapper
+            objectMapper = objectMapper,
+            memoryStatsProvider = healthyMemoryStats
         )
 
         val initial = service.getPlayerProfile(
@@ -166,11 +178,23 @@ class ProgressiveProfileTest {
         )
         coEvery { riotApiService.getMatchById(any(), "euw1") } answers { buildMatch(firstArg(), puuid) }
 
+        val healthyMemoryStats = object : MemoryStatsProvider {
+            override fun sample() = RawMemorySample(
+                jvmHeapUsedBytes = 64L * 1024L * 1024L,
+                jvmHeapCommittedBytes = 256L * 1024L * 1024L,
+                jvmHeapMaxBytes = 512L * 1024L * 1024L,
+                oldGenUsedBytes = 32L * 1024L * 1024L,
+                oldGenMaxBytes = 384L * 1024L * 1024L,
+                oldGenUsedAfterLastGcBytes = 32L * 1024L * 1024L
+            )
+        }
+
         val service = PlayerCacheService(
             redisCacheService = redisCacheService,
             riotApiService = riotApiService,
             indexedPlayerRepository = indexedPlayerRepository,
-            objectMapper = objectMapper
+            objectMapper = objectMapper,
+            memoryStatsProvider = healthyMemoryStats
         )
 
         val initial = service.getPlayerProfile(puuid, "euw1", "SkipMeasure", "EUW", progressive = true)
@@ -205,11 +229,22 @@ class ProgressiveProfileTest {
 
         val riotApiService = mockk<RiotApiService>()
         val indexedPlayerRepository = mockk<IndexedPlayerRepository>(relaxed = true)
+        val healthyMemoryStats = object : MemoryStatsProvider {
+            override fun sample() = RawMemorySample(
+                jvmHeapUsedBytes = 64L * 1024L * 1024L,
+                jvmHeapCommittedBytes = 256L * 1024L * 1024L,
+                jvmHeapMaxBytes = 512L * 1024L * 1024L,
+                oldGenUsedBytes = 32L * 1024L * 1024L,
+                oldGenMaxBytes = 384L * 1024L * 1024L,
+                oldGenUsedAfterLastGcBytes = 32L * 1024L * 1024L
+            )
+        }
         val playerCacheService = PlayerCacheService(
             redisCacheService = redisCacheService,
             riotApiService = riotApiService,
             indexedPlayerRepository = indexedPlayerRepository,
-            objectMapper = objectMapper
+            objectMapper = objectMapper,
+            memoryStatsProvider = healthyMemoryStats
         )
         val profileService = SummonerProfileService(riotApiService, playerCacheService)
 

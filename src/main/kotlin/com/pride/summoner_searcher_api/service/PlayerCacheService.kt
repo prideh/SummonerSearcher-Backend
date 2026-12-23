@@ -1,5 +1,6 @@
 package com.pride.summoner_searcher_api.service
 
+import com.pride.summoner_searcher_api.exception.ProfileRefreshCapacityException
 import com.pride.summoner_searcher_api.dto.DeathCostStatsDto
 import com.pride.summoner_searcher_api.dto.ImprovementStatsBreakdownDto
 import com.pride.summoner_searcher_api.dto.ImprovementStatsDto
@@ -59,7 +60,26 @@ class PlayerCacheService(
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private val timelineService: TimelineService? = null,
     @org.springframework.beans.factory.annotation.Value("\${cache.legacy-role-quest-backfill-enabled:false}")
-    private val legacyRoleQuestBackfillEnabled: Boolean = false
+    private val legacyRoleQuestBackfillEnabled: Boolean = false,
+    private val refreshMemoryGuard: RefreshMemoryGuard = RefreshMemoryGuard(memoryStatsProvider),
+    /** Global cap on concurrently running background (LOW: stale-hit, season backfill follow-up) refreshes. */
+    @org.springframework.beans.factory.annotation.Value("\${profile.refresh.max-concurrent-background:2}")
+    private val maxConcurrentBackgroundRefreshes: Int = 2,
+    /** Global cap on concurrently running user-triggered (HIGH: cold load, explicit refresh) refreshes. */
+    @org.springframework.beans.factory.annotation.Value("\${profile.refresh.max-concurrent-user:3}")
+    private val maxConcurrentUserRefreshes: Int = 3,
+    /** User-triggered refreshes allowed to wait for a permit; beyond this they are rejected with 503 immediately. */
+    @org.springframework.beans.factory.annotation.Value("\${profile.refresh.max-queued-user:12}")
+    private val maxQueuedUserRefreshes: Int = 12,
+    /** Longest a queued user-triggered refresh waits for a permit before it is rejected with 503. */
+    @org.springframework.beans.factory.annotation.Value("\${profile.refresh.user-queue-wait-ms:20000}")
+    private val userRefreshQueueWaitMs: Long = 20_000L,
+    /** Match IDs decoded/fetched per chunk; bounds the MatchDto working set of one refresh. */
+    @org.springframework.beans.factory.annotation.Value("\${profile.refresh.chunk-size:20}")
+    private val refreshChunkSize: Int = 20,
+    /** Concurrent Match-V5 fetches within one refresh. */
+    @org.springframework.beans.factory.annotation.Value("\${profile.refresh.match-fetch-concurrency:4}")
+    private val matchFetchConcurrencyPerRefresh: Int = 4
 ) {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -73,6 +93,23 @@ class PlayerCacheService(
     private val verifiedRedisOnlyLock = Any()
     private val verifiedCompleteRedisOnlySeasons = LinkedHashMap<String, VerifiedRedisSeasonMarker>()
     private val backgroundRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(16))
+
+    // Global refresh budget. limitedParallelism(16) above only bounds threads; suspended refreshes (each retaining
+    // its own match working set) were otherwise unbounded. Every refresh leader holds exactly one of these permits.
+    init {
+        require(maxConcurrentBackgroundRefreshes >= 1) { "profile.refresh.max-concurrent-background must be >= 1" }
+        require(maxConcurrentUserRefreshes >= 1) { "profile.refresh.max-concurrent-user must be >= 1" }
+        require(maxQueuedUserRefreshes >= 0) { "profile.refresh.max-queued-user must be >= 0" }
+        require(userRefreshQueueWaitMs >= 1L) { "profile.refresh.user-queue-wait-ms must be >= 1" }
+        require(refreshChunkSize >= 1) { "profile.refresh.chunk-size must be >= 1" }
+        require(matchFetchConcurrencyPerRefresh >= 1) { "profile.refresh.match-fetch-concurrency must be >= 1" }
+    }
+    private val backgroundRefreshPermits = kotlinx.coroutines.sync.Semaphore(maxConcurrentBackgroundRefreshes)
+    private val userRefreshPermits = kotlinx.coroutines.sync.Semaphore(maxConcurrentUserRefreshes)
+    private val queuedUserRefreshes = java.util.concurrent.atomic.AtomicInteger(0)
+    private val backgroundRefreshesSkippedForBudget = java.util.concurrent.atomic.AtomicLong(0L)
+    private val backgroundRefreshesSkippedForMemory = java.util.concurrent.atomic.AtomicLong(0L)
+    private val userRefreshesRejected = java.util.concurrent.atomic.AtomicLong(0L)
 
     // Global & per-match concurrency/cooldown guards for opt-in legacy MatchDto Role Quest backfill
     private val legacyBackfillMutex = Mutex()
@@ -139,8 +176,8 @@ class PlayerCacheService(
 
     companion object {
         private const val RECENT_MATCHES_LIMIT = 20
-        private const val CHUNK_SIZE = 50
-        private const val MAX_CONCURRENT_MATCH_FETCHES_PER_REFRESH = 8
+        /** Retry-After hint for refreshes rejected by the global budget or the memory guard. */
+        const val REFRESH_CAPACITY_RETRY_AFTER_SECONDS = 15L
         const val MAX_RIOT_ID_INDEX_ENTRIES = 512
         const val MAX_REDIS_ONLY_VERIFIED_SEASONS = 64
         const val MAX_REDIS_ONLY_EXCLUDED_IDS = 64
@@ -297,7 +334,10 @@ class PlayerCacheService(
             }
             val freeBytes = (effectiveLimit - effectiveUsed).coerceAtLeast(0L)
             val ratio = effectiveUsed.toDouble() / effectiveLimit.toDouble()
-            ratio.isFinite() && ratio < maxMemoryUtilizationRatio && freeBytes >= minFreeMemoryBytes
+            // The container ratio alone misses a full heap (heap max is a fraction of the container), so the
+            // heap-aware refresh guard must agree as well.
+            ratio.isFinite() && ratio < maxMemoryUtilizationRatio && freeBytes >= minFreeMemoryBytes &&
+                refreshMemoryGuard.assess().pressure == RefreshMemoryPressure.NORMAL
         } catch (e: Exception) {
             logger.warn("Memory headroom sample failed during seasonal backfill guard; failing safe (false): {}", e.message)
             false
@@ -1601,7 +1641,8 @@ class PlayerCacheService(
         summonerName: String,
         tagLine: String,
         explicitRefresh: Boolean = false,
-        progressive: Boolean = false
+        progressive: Boolean = false,
+        coldLoadAdmission: ColdLoadAdmission = ColdLoadAdmission.UNLIMITED
     ): SummonerProfileDto? {
         val cacheKey = getProfileCacheKey(puuid, region)
         val cachedProfile = redisCacheService.get(cacheKey, SummonerProfileDto::class.java)
@@ -1614,6 +1655,7 @@ class PlayerCacheService(
                     return cachedProfile
                 }
                 logger.info("Explicit refresh requested for $summonerName#$tagLine ($region); refreshing synchronously.")
+                coldLoadAdmission.admit()
                 return refreshPlayerProfileInternal(
                     puuid = puuid,
                     region = region,
@@ -1635,6 +1677,7 @@ class PlayerCacheService(
             return cachedProfile
         }
 
+        coldLoadAdmission.admit()
         return refreshPlayerProfileInternal(
             puuid = puuid,
             region = region,
@@ -1695,6 +1738,22 @@ class PlayerCacheService(
                 lastBackgroundRefreshAtMs.remove(eldestKey)
             }
             lastBackgroundRefreshAtMs[flightKey] = nowMs
+        }
+        // Shed before launching (and before the optional Account-V1 ownership check). The cooldown acquired above is
+        // deliberately kept, so a shed refresh is not retried on every request for this profile.
+        val pressure = refreshMemoryGuard.assess().pressure
+        if (pressure != RefreshMemoryPressure.NORMAL) {
+            backgroundRefreshesSkippedForMemory.incrementAndGet()
+            logger.info("Skipped background profile refresh for {}#{} ({}): memory pressure {}.", summonerName, tagLine, region, pressure)
+            return false
+        }
+        if (backgroundRefreshPermits.availablePermits == 0) {
+            backgroundRefreshesSkippedForBudget.incrementAndGet()
+            logger.info(
+                "Skipped background profile refresh for {}#{} ({}): {} background refreshes already running.",
+                summonerName, tagLine, region, maxConcurrentBackgroundRefreshes
+            )
+            return false
         }
         backgroundRefreshScope.launch {
             try {
@@ -1760,6 +1819,45 @@ class PlayerCacheService(
         )
     }
 
+    /**
+     * Waits (bounded by [userRefreshQueueWaitMs]) for one of the [maxConcurrentUserRefreshes] permits.
+     * Returns the semaphore the caller must release.
+     */
+    private suspend fun acquireUserRefreshPermit(
+        summonerName: String,
+        tagLine: String,
+        region: String
+    ): kotlinx.coroutines.sync.Semaphore {
+        if (userRefreshPermits.tryAcquire()) return userRefreshPermits
+        queuedUserRefreshes.incrementAndGet()
+        val acquired = try {
+            kotlinx.coroutines.withTimeoutOrNull(userRefreshQueueWaitMs) { userRefreshPermits.acquire() } != null
+        } finally {
+            queuedUserRefreshes.decrementAndGet()
+        }
+        if (!acquired) {
+            userRefreshesRejected.incrementAndGet()
+            logger.warn(
+                "Rejected profile refresh for {}#{} ({}): no refresh permit within {} ms.",
+                summonerName, tagLine, region, userRefreshQueueWaitMs
+            )
+            throw ProfileRefreshCapacityException(
+                REFRESH_CAPACITY_RETRY_AFTER_SECONDS,
+                ProfileRefreshCapacityException.Reason.QUEUE_WAIT_ELAPSED
+            )
+        }
+        return userRefreshPermits
+    }
+
+    fun getRefreshBudgetTelemetry(): Map<String, Long> = mapOf(
+        "backgroundRefreshPermitsAvailable" to backgroundRefreshPermits.availablePermits.toLong(),
+        "userRefreshPermitsAvailable" to userRefreshPermits.availablePermits.toLong(),
+        "userRefreshesQueued" to queuedUserRefreshes.get().toLong(),
+        "backgroundRefreshesSkippedForBudget" to backgroundRefreshesSkippedForBudget.get(),
+        "backgroundRefreshesSkippedForMemory" to backgroundRefreshesSkippedForMemory.get(),
+        "userRefreshesRejected" to userRefreshesRejected.get()
+    )
+
     private suspend fun refreshPlayerProfileInternal(
         puuid: String,
         region: String,
@@ -1770,6 +1868,10 @@ class PlayerCacheService(
         progressive: Boolean = false
     ): SummonerProfileDto? {
         val flightKey = getFlightKey(puuid, region)
+        val isUserRefresh = requestedPriority == ApiPriority.HIGH
+        // Memory admission is sampled outside the mutex (it reads cgroup files). Joining an in-flight refresh costs
+        // no extra memory, so the verdict only applies when this call would start a new refresh.
+        val memoryPressure = refreshMemoryGuard.assess().pressure
         val (entry, isLeader) = inFlightMutex.withLock {
             val active = inFlightRefreshes[flightKey]
             if (active != null && active.deferred.isActive) {
@@ -1780,6 +1882,47 @@ class PlayerCacheService(
                 }
                 active to false
             } else {
+                if (!isUserRefresh) {
+                    if (memoryPressure != RefreshMemoryPressure.NORMAL) {
+                        backgroundRefreshesSkippedForMemory.incrementAndGet()
+                        logger.info(
+                            "Skipped background profile refresh for {}#{} ({}): memory pressure {}.",
+                            summonerName, tagLine, region, memoryPressure
+                        )
+                        return null
+                    }
+                    if (!backgroundRefreshPermits.tryAcquire()) {
+                        backgroundRefreshesSkippedForBudget.incrementAndGet()
+                        logger.info(
+                            "Skipped background profile refresh for {}#{} ({}): {} background refreshes already running.",
+                            summonerName, tagLine, region, maxConcurrentBackgroundRefreshes
+                        )
+                        return null
+                    }
+                } else {
+                    if (memoryPressure == RefreshMemoryPressure.CRITICAL) {
+                        userRefreshesRejected.incrementAndGet()
+                        logger.warn(
+                            "Rejected profile refresh for {}#{} ({}): heap/container memory critical.",
+                            summonerName, tagLine, region
+                        )
+                        throw ProfileRefreshCapacityException(
+                            REFRESH_CAPACITY_RETRY_AFTER_SECONDS,
+                            ProfileRefreshCapacityException.Reason.MEMORY_CRITICAL
+                        )
+                    }
+                    if (queuedUserRefreshes.get() >= maxQueuedUserRefreshes && userRefreshPermits.availablePermits == 0) {
+                        userRefreshesRejected.incrementAndGet()
+                        logger.warn(
+                            "Rejected profile refresh for {}#{} ({}): {} user refreshes running and {} queued.",
+                            summonerName, tagLine, region, maxConcurrentUserRefreshes, queuedUserRefreshes.get()
+                        )
+                        throw ProfileRefreshCapacityException(
+                            REFRESH_CAPACITY_RETRY_AFTER_SECONDS,
+                            ProfileRefreshCapacityException.Reason.QUEUE_FULL
+                        )
+                    }
+                }
                 val created = InFlightRefreshEntry(
                     deferred = CompletableDeferred(),
                     priorityRef = java.util.concurrent.atomic.AtomicReference(requestedPriority),
@@ -1795,7 +1938,12 @@ class PlayerCacheService(
                         promotionSignal = created.promotionSignal
                     )
                 ) {
+                    // LOW leaders already hold a background permit (tryAcquire above); HIGH leaders wait here.
+                    var heldPermit: kotlinx.coroutines.sync.Semaphore? = if (isUserRefresh) null else backgroundRefreshPermits
                     try {
+                        if (isUserRefresh) {
+                            heldPermit = acquireUserRefreshPermit(summonerName, tagLine, region)
+                        }
                         val result = executeLockedRefresh(
                             puuid = puuid,
                             region = region,
@@ -1808,6 +1956,7 @@ class PlayerCacheService(
                     } catch (t: Throwable) {
                         created.deferred.completeExceptionally(t)
                     } finally {
+                        heldPermit?.release()
                         inFlightMutex.withLock {
                             if (inFlightRefreshes[flightKey] === created) {
                                 inFlightRefreshes.remove(flightKey)
@@ -2166,7 +2315,7 @@ class PlayerCacheService(
             }
 
             val matchProcessingStartMs = timeProvider.now()
-            val matchFetchSemaphore = kotlinx.coroutines.sync.Semaphore(MAX_CONCURRENT_MATCH_FETCHES_PER_REFRESH)
+            val matchFetchSemaphore = kotlinx.coroutines.sync.Semaphore(matchFetchConcurrencyPerRefresh)
             val accumulator = MatchStatsAccumulator(puuid)
             val foldedSet = LinkedHashSet<String>()
             val excludedSet = LinkedHashSet<String>()
@@ -2212,7 +2361,7 @@ class PlayerCacheService(
                 .take(RECENT_MATCHES_LIMIT)
                 .toHashSet()
 
-            val chunks = idsToProcess.chunked(CHUNK_SIZE)
+            val chunks = idsToProcess.chunked(refreshChunkSize)
             var processedCount = 0
             var projectedRecentCount = 0
             var cacheHitsCount = 0
@@ -2234,7 +2383,14 @@ class PlayerCacheService(
             val matchesForParticipantIndexing = ArrayList<MatchDto>(MAX_MATCHES_FOR_PARTICIPANT_INDEXING)
 
             for ((chunkIndex, chunk) in chunks.withIndex()) {
-                if (chunkIndex > 0 && !hasMemoryHeadroomForSeasonBackfill()) {
+                // Chunk 0 is the user-visible first page, so it only yields to CRITICAL pressure (admission already
+                // rejected CRITICAL for new refreshes); every later chunk pauses as soon as headroom is not NORMAL.
+                val pauseForMemory = if (chunkIndex == 0) {
+                    refreshMemoryGuard.assess().pressure == RefreshMemoryPressure.CRITICAL
+                } else {
+                    !hasMemoryHeadroomForSeasonBackfill()
+                }
+                if (pauseForMemory) {
                     stoppedForMemoryHeadroom = true
                     for (remIdx in chunkIndex until chunks.size) {
                         for (remId in chunks[remIdx]) {
@@ -2288,7 +2444,7 @@ class PlayerCacheService(
                     alreadyFetchedIds.addAll(missingIds)
                     logger.info(
                         "Chunk {}/{}: Fetching {} matches from API (missing={}, recent20Backfill={}, skippedOlderBackfill={})",
-                        processedCount / CHUNK_SIZE + 1, chunks.size, missingIds.size,
+                        processedCount / refreshChunkSize + 1, chunks.size, missingIds.size,
                         missingSeasonFetchCount, recent20BackfillCount, skippedOlderBackfillCount
                     )
                 }
@@ -2409,6 +2565,16 @@ class PlayerCacheService(
 
                 processedCount += chunk.size
 
+                // perDtoBytesCache is keyed by identity and would otherwise keep every MatchDto of every chunk
+                // reachable until the refresh ends, defeating chunking. Keep only DTOs that survive the chunk.
+                if (perDtoBytesCache.isNotEmpty()) {
+                    val retainedDtos = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<MatchDto, Boolean>())
+                    retainedDtos.addAll(resolvedMatchesById.values)
+                    retainedDtos.addAll(matchesForParticipantIndexing)
+                    cachedProfile?.recentMatches?.let { retainedDtos.addAll(it) }
+                    perDtoBytesCache.keys.removeIf { it !in retainedDtos }
+                }
+
                 if (chunkHitPreSeason) {
                     logger.info("Hit match time boundary (start of year). Stopping fetch early.")
                     break
@@ -2466,7 +2632,7 @@ class PlayerCacheService(
                 }
 
                 if (missingEvictionIds.isNotEmpty()) {
-                    for (evictChunk in missingEvictionIds.chunked(CHUNK_SIZE)) {
+                    for (evictChunk in missingEvictionIds.chunked(refreshChunkSize)) {
                         val evictKeys = evictChunk.map { getMatchCacheKey(it, region) }
                         val evictCachedMap = redisCacheService.multiGet(evictKeys, MatchDto::class.java)
                         val toFetchFromRiot = ArrayList<String>()
@@ -2482,10 +2648,12 @@ class PlayerCacheService(
                         val evictFetched = if (toFetchFromRiot.isNotEmpty()) {
                             toFetchFromRiot.map { matchId ->
                                 async {
-                                    try {
-                                        riotApiService.getMatchById(matchId, region)
-                                    } catch (e: Exception) {
-                                        null
+                                    matchFetchSemaphore.withPermit {
+                                        try {
+                                            riotApiService.getMatchById(matchId, region)
+                                        } catch (e: Exception) {
+                                            null
+                                        }
                                     }
                                 }
                             }.awaitAll().filterNotNull()
@@ -2810,7 +2978,7 @@ class PlayerCacheService(
             val cached = cachedMatchesMap[getMatchCacheKey(id, region)]
             needsMatchBackfill(cached)
         }
-        val fetchSemaphore = kotlinx.coroutines.sync.Semaphore(MAX_CONCURRENT_MATCH_FETCHES_PER_REFRESH)
+        val fetchSemaphore = kotlinx.coroutines.sync.Semaphore(matchFetchConcurrencyPerRefresh)
         val fetchedMatches = missingIds.map { matchId ->
             async {
                 fetchSemaphore.acquire()

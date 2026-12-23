@@ -1,0 +1,85 @@
+# Production compose file for the Summoner Searcher stack on the Hetzner box.
+#
+# Source of truth: this file. deploy/deploy.sh (backend) validates it and installs it as
+# /opt/summoner-searcher/docker-compose.yml on every backend deploy, then (re)starts only the backend (release.sh)
+# and the autoheal sidecar. Postgres, Redis and the frontend are NOT recreated by a deploy: after changing their
+# section here, apply it on the server with `docker compose up -d <service>`.
+#
+# Secrets never live here: ${DB_*} are interpolated on the server, application secrets come from .env.local.
+# The host Caddy (shared with pruefli, not managed here) proxies to the 127.0.0.1 ports below.
+name: summoner
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redisdata:/data
+    mem_limit: 192m
+
+  backend:
+    # No build key: deploy/release.sh promotes locally built images through BACKEND_IMAGE_TAG.
+    image: summoner-backend:${BACKEND_IMAGE_TAG:-current}
+    restart: unless-stopped
+    env_file: .env.local
+    environment:
+      # Durable sizing (previously hand-edited on the server). `environment` overrides .env.local.
+      HIKARI_MAX_POOL_SIZE: "10"
+      # Mirrors mem_limit (1536 MiB) for the cohort collector's memory guard; keep the two in sync.
+      COHORT_CONTAINER_MEMORY_LIMIT_BYTES: "1610612736"
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Heap is 50% of this (Dockerfile MaxRAMPercentage=50 -> 768 MiB).
+    mem_limit: 1536m
+    # Above spring.lifecycle.timeout-per-shutdown-phase (20s) so graceful shutdown finishes before SIGKILL.
+    stop_grace_period: 30s
+    labels:
+      # Restarted by the autoheal sidecar when the image HEALTHCHECK (/api/health/live) reports unhealthy.
+      autoheal: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  frontend:
+    image: summoner-frontend:${FRONTEND_IMAGE_TAG:-current}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    mem_limit: 128m
+
+  autoheal:
+    # Docker marks containers unhealthy but never restarts them; this sidecar does, for containers labelled
+    # autoheal=true. It needs the Docker socket (root-equivalent on the host), so the image is pinned.
+    image: willfarrell/autoheal:1.2.0
+    restart: unless-stopped
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: "10"
+      AUTOHEAL_DEFAULT_STOP_TIMEOUT: "30"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 32m
+
+volumes:
+  pgdata:
+  redisdata:

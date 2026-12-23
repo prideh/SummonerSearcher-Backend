@@ -30,6 +30,18 @@ class HealthController(dataSource: DataSource) {
         private const val QUERY_TIMEOUT_SECONDS = 2
     }
 
+    /**
+     * Liveness probe for the container HEALTHCHECK (watched by the autoheal sidecar).
+     *
+     * It touches nothing but the request path itself: acceptor, poller, a Tomcat worker thread, the security filter
+     * chain and the dispatcher. If any of those is dead or exhausted (e.g. the Acceptor thread died with the heap, or
+     * every worker is blocked) the probe times out and the container is restarted. It deliberately does NOT check
+     * Postgres or memory: restarting the backend cannot fix a database outage, and high heap is handled by the
+     * refresh memory guard and, as a last resort, by -XX:+ExitOnOutOfMemoryError.
+     */
+    @GetMapping("/live")
+    fun live(): ResponseEntity<Map<String, String>> = ResponseEntity.ok(mapOf("status" to "UP"))
+
     @GetMapping("/ready")
     fun ready(): ResponseEntity<Map<String, String>> {
         val databaseReachable = try {

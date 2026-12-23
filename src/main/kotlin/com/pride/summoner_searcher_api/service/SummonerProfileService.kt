@@ -28,7 +28,8 @@ class SummonerProfileService(
         tagLine: String,
         explicitRefresh: Boolean = false,
         progressive: Boolean = false,
-        puuidHint: String? = null
+        puuidHint: String? = null,
+        coldLoadAdmission: ColdLoadAdmission = ColdLoadAdmission.UNLIMITED
     ): SummonerProfileDto? {
         // Fast-path: serve ready fresh/stale/cooldown-guarded cached profiles without a blocking Account-V1 RTT.
         val immediate = playerCacheService.resolveImmediateCachedProfileByRiotId(
@@ -54,7 +55,8 @@ class SummonerProfileService(
                 summonerName = summonerName,
                 tagLine = tagLine,
                 explicitRefresh = explicitRefresh,
-                progressive = progressive
+                progressive = progressive,
+                coldLoadAdmission = coldLoadAdmission
             )
             if (hintedProfile != null) {
                 return hintedProfile.copy(
@@ -81,7 +83,8 @@ class SummonerProfileService(
             summonerName = effectiveName,
             tagLine = effectiveTag,
             explicitRefresh = explicitRefresh,
-            progressive = progressive
+            progressive = progressive,
+            coldLoadAdmission = coldLoadAdmission
         ) ?: return null
 
         // Only Account-V1-authenticated lookups record/advance ownerVerifiedAtMs (never unauthenticated cache hits).

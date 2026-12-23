@@ -43,7 +43,13 @@ data class RawMemorySample(
     val cgroupAnonBytes: Long? = null,
     val cgroupFileCacheBytes: Long? = null,
     val cgroupInactiveFileBytes: Long? = null,
-    val oldGenGcCount: Long = 0L
+    val oldGenGcCount: Long = 0L,
+    /** Old-generation (e.g. Serial "Tenured Gen") current occupancy; null when no such heap pool exists. */
+    val oldGenUsedBytes: Long? = null,
+    /** Old-generation maximum size; null when undefined. */
+    val oldGenMaxBytes: Long? = null,
+    /** Old-generation occupancy right after its last collection (`MemoryPoolMXBean.collectionUsage`). */
+    val oldGenUsedAfterLastGcBytes: Long? = null
 )
 
 interface MemoryStatsProvider {
@@ -76,11 +82,20 @@ class SystemMemoryStatsProvider : MemoryStatsProvider {
         var compressedClassCommitted = 0L
         var codeCacheUsed = 0L
         var codeCacheCommitted = 0L
+        var oldGenUsed: Long? = null
+        var oldGenMax: Long? = null
+        var oldGenUsedAfterGc: Long? = null
         try {
             for (pool in java.lang.management.ManagementFactory.getMemoryPoolMXBeans()) {
                 val poolName = pool.name ?: continue
                 val usage = pool.usage ?: continue
                 when {
+                    pool.type == java.lang.management.MemoryType.HEAP &&
+                        (poolName.contains("Tenured", ignoreCase = true) || poolName.contains("Old Gen", ignoreCase = true)) -> {
+                        oldGenUsed = usage.used.coerceAtLeast(0L)
+                        oldGenMax = usage.max.takeIf { it > 0L }
+                        oldGenUsedAfterGc = pool.collectionUsage?.used?.coerceAtLeast(0L)
+                    }
                     poolName.contains("Metaspace", ignoreCase = true) -> {
                         metaspaceUsed = usage.used.coerceAtLeast(0L)
                         metaspaceCommitted = usage.committed.coerceAtLeast(0L)
@@ -168,7 +183,10 @@ class SystemMemoryStatsProvider : MemoryStatsProvider {
             cgroupAnonBytes = cgroupStat.anonBytes,
             cgroupFileCacheBytes = cgroupStat.fileBytes,
             cgroupInactiveFileBytes = cgroupStat.inactiveFileBytes,
-            oldGenGcCount = oldGenGcCount
+            oldGenGcCount = oldGenGcCount,
+            oldGenUsedBytes = oldGenUsed,
+            oldGenMaxBytes = oldGenMax,
+            oldGenUsedAfterLastGcBytes = oldGenUsedAfterGc
         )
     }
 
