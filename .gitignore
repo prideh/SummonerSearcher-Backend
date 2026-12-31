@@ -1,20 +1,27 @@
 # Gradle
-.gradle
+.gradle/
 build/
-!build/cache/
 
 # IntelliJ
 .idea/
 *.iml
 *.iws
+out/
 
-# Logs
+# Logs, test output, and scratch files
 *.log
+*.txt
+/*.json
+test-results/
+hs_err_pid*.log
+*.hprof
 
 # OS-specific
 .DS_Store
 Thumbs.db
 .env
+.env.*
+!.env.example
 
 # VS Code
 .vscode/
@@ -25,5 +32,3 @@ bin/
 .project
 .settings/
 
-# IntelliJ
-out/

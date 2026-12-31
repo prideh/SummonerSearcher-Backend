@@ -8,8 +8,6 @@ import org.junit.jupiter.api.Test
 
 class StatsCalculatorTest {
 
-    private val statsCalculator = StatsCalculator()
-
     @Test
     fun `should calculate stats correctly for a single match`() {
         val puuid = "test-puuid"
