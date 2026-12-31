@@ -1,0 +1,1029 @@
+{
+  "sampleGames": 8,
+  "ambientGoldAnchorDetectedGames": 8,
+  "firstFrameToCalibratedZeroS": {
+    "min": 4.19,
+    "max": 4.96,
+    "mean": 4.49,
+    "median": 4.46,
+    "stdev": 0.28
+  },
+  "firstFrameToGold500S": {
+    "min": 4.31,
+    "max": 5.07,
+    "mean": 4.6
+  },
+  "pauses": {
+    "gamesWithPauses": 2,
+    "totalPauseSPerGame": [
+      0,
+      133.43,
+      74.3,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "maxPauseS": 133.43
+  },
+  "unflaggedWallClockGapGames": 0,
+  "firstCsSanityCheckS": {
+    "midCalibrated": {
+      "min": 58.99,
+      "max": 61.99,
+      "mean": 60.12
+    },
+    "midRawElapsed": {
+      "min": 63.64,
+      "max": 197.38,
+      "mean": 81.28
+    },
+    "topCalibrated": {
+      "min": 36.02,
+      "max": 74.01,
+      "mean": 66.13
+    },
+    "bottomCalibrated": {
+      "min": 37.02,
+      "max": 72.01,
+      "mean": 58.88
+    },
+    "jungleCalibrated": {
+      "min": 65.0,
+      "max": 121.01,
+      "mean": 76.63
+    }
+  },
+  "lanerMaxCsAt10Calibrated": 107,
+  "rawVsCalibratedAt10Impact": {
+    "csDeltaMinMax": [
+      -30,
+      0
+    ],
+    "csDeltaMeanAbs": 2.8,
+    "goldDeltaMinMax": [
+      -965,
+      0
+    ],
+    "goldDeltaMeanAbs": 104.39
+  },
+  "games": [
+    {
+      "gameId": "117393592614464349",
+      "league": "LCP P&R",
+      "teams": [
+        "FAK",
+        "GZ"
+      ],
+      "gameNumber": 1,
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-11T09:13:35.050Z",
+      "finishedFrameTimestamp": "2026-11-11T09:42:50.186Z",
+      "wallDurationS": 1755.14,
+      "calibratedDurationS": 1750.86,
+      "gold500OffsetFromFirstFrameS": 4.37,
+      "ambientGoldFirstTickOffsetS": 70.28,
+      "ambientTickParticipants": 9,
+      "calibratedZeroOffsetFromFirstFrameS": 4.28,
+      "gold500MinusCalZeroS": 0.1,
+      "pauseCount": 0,
+      "totalPauseS": 0,
+      "pauseIntervals": [],
+      "unflaggedGaps": [],
+      "firstCsByRole": {
+        "mid": {
+          "rawElapsedS": 65.27,
+          "calibratedIngameS": 60.99,
+          "player": "FAK Pretender",
+          "champion": "Orianna",
+          "cs": 1
+        },
+        "top": {
+          "rawElapsedS": 72.25,
+          "calibratedIngameS": 67.97,
+          "player": "FAK YSKM",
+          "champion": "Trundle",
+          "cs": 1
+        },
+        "jungle": {
+          "rawElapsedS": 74.25,
+          "calibratedIngameS": 69.97,
+          "player": "GZ Husha",
+          "champion": "Qiyana",
+          "cs": 2
+        },
+        "bottom": {
+          "rawElapsedS": 75.25,
+          "calibratedIngameS": 70.98,
+          "player": "GZ Betty",
+          "champion": "Jhin",
+          "cs": 1
+        },
+        "support": {
+          "rawElapsedS": 111.25,
+          "calibratedIngameS": 106.98,
+          "player": "GZ Kaiwing",
+          "champion": "Nautilus",
+          "cs": 1
+        }
+      },
+      "vodChecks": [
+        {
+          "provider": "youtube",
+          "parameter": "0SAVe0dbslM",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-11T08:36:33.699Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2221.35
+        },
+        {
+          "provider": "youtube",
+          "parameter": "xxMlgHNfsJg",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-11T08:40:01.449Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2013.6
+        },
+        {
+          "provider": "youtube",
+          "parameter": "rknIdl6Ip1c",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-11T08:39:11.220Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2063.83
+        },
+        {
+          "provider": "youtube",
+          "parameter": "P_k5IeebAsw",
+          "locale": "vi-VN",
+          "vodFirstFrameTime": "2026-11-11T08:45:32.412Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 1682.64
+        },
+        {
+          "provider": "youtube",
+          "parameter": "drrj9q_ChEw",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-11T08:29:51.213Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2623.84
+        }
+      ]
+    },
+    {
+      "gameId": "117393592614464355",
+      "league": "LCP P&R",
+      "teams": [
+        "NTH",
+        "SGW"
+      ],
+      "gameNumber": 1,
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-12T06:09:03.111Z",
+      "finishedFrameTimestamp": "2026-11-12T06:46:09.094Z",
+      "wallDurationS": 2225.98,
+      "calibratedDurationS": 2087.59,
+      "gold500OffsetFromFirstFrameS": 5.07,
+      "ambientGoldFirstTickOffsetS": 204.39,
+      "ambientTickParticipants": 10,
+      "calibratedZeroOffsetFromFirstFrameS": 4.96,
+      "gold500MinusCalZeroS": 0.11,
+      "pauseCount": 1,
+      "totalPauseS": 133.43,
+      "pauseIntervals": [
+        {
+          "start": "2026-11-12T06:09:57.537000+00:00",
+          "end": "2026-11-12T06:12:10.968000+00:00",
+          "durationS": 133.43
+        }
+      ],
+      "unflaggedGaps": [],
+      "firstCsByRole": {
+        "mid": {
+          "rawElapsedS": 197.38,
+          "calibratedIngameS": 58.99,
+          "player": "NTH itae",
+          "champion": "Galio",
+          "cs": 1
+        },
+        "bottom": {
+          "rawElapsedS": 205.39,
+          "calibratedIngameS": 67.0,
+          "player": "SGW Aomine",
+          "champion": "Kalista",
+          "cs": 1
+        },
+        "support": {
+          "rawElapsedS": 209.4,
+          "calibratedIngameS": 71.01,
+          "player": "NTH Yuyuu",
+          "champion": "Nami",
+          "cs": 1
+        },
+        "top": {
+          "rawElapsedS": 210.4,
+          "calibratedIngameS": 72.01,
+          "player": "NTH Excellents",
+          "champion": "Olaf",
+          "cs": 1
+        },
+        "jungle": {
+          "rawElapsedS": 212.4,
+          "calibratedIngameS": 74.01,
+          "player": "SGW j1n5",
+          "champion": "Vi",
+          "cs": 4
+        }
+      },
+      "vodChecks": [
+        {
+          "provider": "youtube",
+          "parameter": "OTh0mq2VJ_Y",
+          "locale": "en-SG",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "5zswufsOlUM",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "7wheTQ8Ep90",
+          "locale": "th-TH",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "eTcuWBz799g",
+          "locale": "vi-VN",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "OV4tDmqeGsk",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        }
+      ]
+    },
+    {
+      "gameId": "117393592614464356",
+      "league": "LCP P&R",
+      "teams": [
+        "NTH",
+        "SGW"
+      ],
+      "gameNumber": 2,
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-12T07:04:14.120Z",
+      "finishedFrameTimestamp": "2026-11-12T07:37:24.623Z",
+      "wallDurationS": 1990.5,
+      "calibratedDurationS": 1911.58,
+      "gold500OffsetFromFirstFrameS": 4.74,
+      "ambientGoldFirstTickOffsetS": 70.62,
+      "ambientTickParticipants": 8,
+      "calibratedZeroOffsetFromFirstFrameS": 4.62,
+      "gold500MinusCalZeroS": 0.12,
+      "pauseCount": 1,
+      "totalPauseS": 74.3,
+      "pauseIntervals": [
+        {
+          "start": "2026-11-12T07:15:48.774000+00:00",
+          "end": "2026-11-12T07:17:03.078000+00:00",
+          "durationS": 74.3
+        }
+      ],
+      "unflaggedGaps": [],
+      "firstCsByRole": {
+        "support": {
+          "rawElapsedS": 41.64,
+          "calibratedIngameS": 37.02,
+          "player": "NTH Yuyuu",
+          "champion": "Nautilus",
+          "cs": 1
+        },
+        "mid": {
+          "rawElapsedS": 64.61,
+          "calibratedIngameS": 60.0,
+          "player": "SGW AisyL",
+          "champion": "Aurora",
+          "cs": 1
+        },
+        "jungle": {
+          "rawElapsedS": 70.62,
+          "calibratedIngameS": 66.0,
+          "player": "SGW j1n5",
+          "champion": "Nocturne",
+          "cs": 1
+        },
+        "top": {
+          "rawElapsedS": 73.62,
+          "calibratedIngameS": 69.01,
+          "player": "SGW Nern",
+          "champion": "Sion",
+          "cs": 1
+        },
+        "bottom": {
+          "rawElapsedS": 76.63,
+          "calibratedIngameS": 72.01,
+          "player": "SGW Aomine",
+          "champion": "Yunara",
+          "cs": 1
+        }
+      },
+      "vodChecks": [
+        {
+          "provider": "youtube",
+          "parameter": "OTh0mq2VJ_Y",
+          "locale": "en-SG",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "5zswufsOlUM",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "7wheTQ8Ep90",
+          "locale": "th-TH",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "zcPUQqdUcyU",
+          "locale": "vi-VN",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "OV4tDmqeGsk",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        }
+      ]
+    },
+    {
+      "gameId": "117393592614464357",
+      "league": "LCP P&R",
+      "teams": [
+        "NTH",
+        "SGW"
+      ],
+      "gameNumber": 3,
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-12T07:55:37.131Z",
+      "finishedFrameTimestamp": "2026-11-12T08:31:12.685Z",
+      "wallDurationS": 2135.55,
+      "calibratedDurationS": 2130.9,
+      "gold500OffsetFromFirstFrameS": 4.77,
+      "ambientGoldFirstTickOffsetS": 70.65,
+      "ambientTickParticipants": 10,
+      "calibratedZeroOffsetFromFirstFrameS": 4.65,
+      "gold500MinusCalZeroS": 0.12,
+      "pauseCount": 0,
+      "totalPauseS": 0,
+      "pauseIntervals": [],
+      "unflaggedGaps": [],
+      "firstCsByRole": {
+        "top": {
+          "rawElapsedS": 40.67,
+          "calibratedIngameS": 36.02,
+          "player": "NTH Excellents",
+          "champion": "Gwen",
+          "cs": 1
+        },
+        "bottom": {
+          "rawElapsedS": 44.64,
+          "calibratedIngameS": 39.99,
+          "player": "NTH Blondie",
+          "champion": "Jhin",
+          "cs": 1
+        },
+        "mid": {
+          "rawElapsedS": 63.64,
+          "calibratedIngameS": 58.99,
+          "player": "NTH itae",
+          "champion": "Mordekaiser",
+          "cs": 1
+        },
+        "jungle": {
+          "rawElapsedS": 74.66,
+          "calibratedIngameS": 70.01,
+          "player": "SGW j1n5",
+          "champion": "Qiyana",
+          "cs": 1
+        },
+        "support": {
+          "rawElapsedS": 92.66,
+          "calibratedIngameS": 88.01,
+          "player": "SGW Elio",
+          "champion": "Alistar",
+          "cs": 1
+        }
+      },
+      "vodChecks": [
+        {
+          "provider": "youtube",
+          "parameter": "OTh0mq2VJ_Y",
+          "locale": "en-SG",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "5zswufsOlUM",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "7wheTQ8Ep90",
+          "locale": "th-TH",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "kq4BmPxFpBk",
+          "locale": "vi-VN",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        },
+        {
+          "provider": "youtube",
+          "parameter": "OV4tDmqeGsk",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": null,
+          "offset": 0,
+          "feedFirstMinusVodFirstS": null
+        }
+      ]
+    },
+    {
+      "gameId": "117393592614464361",
+      "league": "LCP P&R",
+      "teams": [
+        "SGW",
+        "DFM"
+      ],
+      "gameNumber": 1,
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-13T06:12:25.230Z",
+      "finishedFrameTimestamp": "2026-11-13T06:41:35.564Z",
+      "wallDurationS": 1750.33,
+      "calibratedDurationS": 1745.65,
+      "gold500OffsetFromFirstFrameS": 4.8,
+      "ambientGoldFirstTickOffsetS": 70.69,
+      "ambientTickParticipants": 9,
+      "calibratedZeroOffsetFromFirstFrameS": 4.69,
+      "gold500MinusCalZeroS": 0.12,
+      "pauseCount": 0,
+      "totalPauseS": 0,
+      "pauseIntervals": [],
+      "unflaggedGaps": [],
+      "firstCsByRole": {
+        "mid": {
+          "rawElapsedS": 66.68,
+          "calibratedIngameS": 61.99,
+          "player": "SGW AisyL",
+          "champion": "Annie",
+          "cs": 1
+        },
+        "top": {
+          "rawElapsedS": 73.69,
+          "calibratedIngameS": 69.01,
+          "player": "SGW Nern",
+          "champion": "Ambessa",
+          "cs": 1
+        },
+        "jungle": {
+          "rawElapsedS": 74.69,
+          "calibratedIngameS": 70.01,
+          "player": "SGW j1n5",
+          "champion": "LeeSin",
+          "cs": 2
+        },
+        "bottom": {
+          "rawElapsedS": 74.69,
+          "calibratedIngameS": 70.01,
+          "player": "DFM Kakkun",
+          "champion": "Yunara",
+          "cs": 1
+        },
+        "support": {
+          "rawElapsedS": 117.68,
+          "calibratedIngameS": 112.99,
+          "player": "SGW Elio",
+          "champion": "Leona",
+          "cs": 1
+        }
+      },
+      "vodChecks": [
+        {
+          "provider": "youtube",
+          "parameter": "i97EzknTwOo",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-13T05:28:01.234Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2664.0
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927392467",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-13T05:28:06.586Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2658.64
+        },
+        {
+          "provider": "youtube",
+          "parameter": "qepPpuueP58",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-13T05:40:02.228Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 1943.0
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927397766",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-13T05:39:58.887Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 1946.34
+        },
+        {
+          "provider": "youtube",
+          "parameter": "PuRPf5KDPXk",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-13T05:30:01.141Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2544.09
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927393341",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-13T05:29:53.720Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2551.51
+        },
+        {
+          "provider": "youtube",
+          "parameter": "YMZpnuAm6QM",
+          "locale": "vi-VN",
+          "vodFirstFrameTime": "2026-11-13T05:44:52.867Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 1652.36
+        },
+        {
+          "provider": "youtube",
+          "parameter": "PJHUlQROUUY",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-13T05:30:03.067Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2542.16
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927393431",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-13T05:30:01.505Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 2543.72
+        }
+      ]
+    },
+    {
+      "gameId": "117393592614464362",
+      "league": "LCP P&R",
+      "teams": [
+        "SGW",
+        "DFM"
+      ],
+      "gameNumber": 2,
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-13T07:01:31.047Z",
+      "finishedFrameTimestamp": "2026-11-13T07:37:12.777Z",
+      "wallDurationS": 2141.73,
+      "calibratedDurationS": 2137.51,
+      "gold500OffsetFromFirstFrameS": 4.35,
+      "ambientGoldFirstTickOffsetS": 70.22,
+      "ambientTickParticipants": 10,
+      "calibratedZeroOffsetFromFirstFrameS": 4.22,
+      "gold500MinusCalZeroS": 0.12,
+      "pauseCount": 0,
+      "totalPauseS": 0,
+      "pauseIntervals": [],
+      "unflaggedGaps": [],
+      "firstCsByRole": {
+        "bottom": {
+          "rawElapsedS": 63.22,
+          "calibratedIngameS": 59.0,
+          "player": "SGW Aomine",
+          "champion": "Kaisa",
+          "cs": 1
+        },
+        "mid": {
+          "rawElapsedS": 64.22,
+          "calibratedIngameS": 60.0,
+          "player": "DFM Fisher",
+          "champion": "Orianna",
+          "cs": 1
+        },
+        "top": {
+          "rawElapsedS": 73.23,
+          "calibratedIngameS": 69.01,
+          "player": "SGW Nern",
+          "champion": "Gnar",
+          "cs": 1
+        },
+        "jungle": {
+          "rawElapsedS": 81.24,
+          "calibratedIngameS": 77.02,
+          "player": "SGW j1n5",
+          "champion": "JarvanIV",
+          "cs": 4
+        },
+        "support": {
+          "rawElapsedS": 105.22,
+          "calibratedIngameS": 101.0,
+          "player": "SGW Elio",
+          "champion": "Nautilus",
+          "cs": 1
+        }
+      },
+      "vodChecks": [
+        {
+          "provider": "youtube",
+          "parameter": "i97EzknTwOo",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-13T05:28:01.234Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 5609.81
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927392467",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-13T05:28:06.586Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 5604.46
+        },
+        {
+          "provider": "youtube",
+          "parameter": "qepPpuueP58",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-13T05:40:02.228Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 4888.82
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927397766",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-13T05:39:58.887Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 4892.16
+        },
+        {
+          "provider": "youtube",
+          "parameter": "PuRPf5KDPXk",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-13T05:30:01.141Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 5489.91
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927393341",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-13T05:29:53.720Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 5497.33
+        },
+        {
+          "provider": "youtube",
+          "parameter": "FEFtarcqaV0",
+          "locale": "vi-VN",
+          "vodFirstFrameTime": "2026-11-13T06:52:16.870Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 554.18
+        },
+        {
+          "provider": "youtube",
+          "parameter": "PJHUlQROUUY",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-13T05:30:03.067Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 5487.98
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927393431",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-13T05:30:01.505Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 5489.54
+        }
+      ]
+    },
+    {
+      "gameId": "117393592614464363",
+      "league": "LCP P&R",
+      "teams": [
+        "SGW",
+        "DFM"
+      ],
+      "gameNumber": 3,
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-13T07:56:27.064Z",
+      "finishedFrameTimestamp": "2026-11-13T08:33:43.283Z",
+      "wallDurationS": 2236.22,
+      "calibratedDurationS": 2231.93,
+      "gold500OffsetFromFirstFrameS": 4.42,
+      "ambientGoldFirstTickOffsetS": 70.29,
+      "ambientTickParticipants": 9,
+      "calibratedZeroOffsetFromFirstFrameS": 4.29,
+      "gold500MinusCalZeroS": 0.13,
+      "pauseCount": 0,
+      "totalPauseS": 0,
+      "pauseIntervals": [],
+      "unflaggedGaps": [],
+      "firstCsByRole": {
+        "bottom": {
+          "rawElapsedS": 59.28,
+          "calibratedIngameS": 55.0,
+          "player": "DFM Kakkun",
+          "champion": "Ashe",
+          "cs": 1
+        },
+        "mid": {
+          "rawElapsedS": 64.29,
+          "calibratedIngameS": 60.0,
+          "player": "SGW AisyL",
+          "champion": "Ahri",
+          "cs": 1
+        },
+        "top": {
+          "rawElapsedS": 78.3,
+          "calibratedIngameS": 74.01,
+          "player": "SGW Nern",
+          "champion": "Camille",
+          "cs": 1
+        },
+        "support": {
+          "rawElapsedS": 86.28,
+          "calibratedIngameS": 82.0,
+          "player": "DFM Woody",
+          "champion": "Seraphine",
+          "cs": 1
+        },
+        "jungle": {
+          "rawElapsedS": 125.29,
+          "calibratedIngameS": 121.01,
+          "player": "SGW j1n5",
+          "champion": "Jayce",
+          "cs": 2
+        }
+      },
+      "vodChecks": [
+        {
+          "provider": "youtube",
+          "parameter": "i97EzknTwOo",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-13T05:28:01.234Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 8905.83
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927392467",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-13T05:28:06.586Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 8900.48
+        },
+        {
+          "provider": "youtube",
+          "parameter": "qepPpuueP58",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-13T05:40:02.228Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 8184.84
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927397766",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-13T05:39:58.887Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 8188.18
+        },
+        {
+          "provider": "youtube",
+          "parameter": "PuRPf5KDPXk",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-13T05:30:01.141Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 8785.92
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927393341",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-13T05:29:53.720Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 8793.34
+        },
+        {
+          "provider": "youtube",
+          "parameter": "DM1hu8s_kpU",
+          "locale": "vi-VN",
+          "vodFirstFrameTime": "2026-11-13T07:48:47.272Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 459.79
+        },
+        {
+          "provider": "youtube",
+          "parameter": "PJHUlQROUUY",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-13T05:30:03.067Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 8784.0
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927393431",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-13T05:30:01.505Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 8785.56
+        }
+      ]
+    },
+    {
+      "gameId": "117393592614464364",
+      "league": "LCP P&R",
+      "teams": [
+        "SGW",
+        "DFM"
+      ],
+      "gameNumber": 4,
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-13T08:51:29.249Z",
+      "finishedFrameTimestamp": "2026-11-13T09:22:27.449Z",
+      "wallDurationS": 1858.2,
+      "calibratedDurationS": 1854.01,
+      "gold500OffsetFromFirstFrameS": 4.31,
+      "ambientGoldFirstTickOffsetS": 70.19,
+      "ambientTickParticipants": 10,
+      "calibratedZeroOffsetFromFirstFrameS": 4.19,
+      "gold500MinusCalZeroS": 0.12,
+      "pauseCount": 0,
+      "totalPauseS": 0,
+      "pauseIntervals": [],
+      "unflaggedGaps": [],
+      "firstCsByRole": {
+        "bottom": {
+          "rawElapsedS": 41.21,
+          "calibratedIngameS": 37.02,
+          "player": "DFM Kakkun",
+          "champion": "Ezreal",
+          "cs": 1
+        },
+        "mid": {
+          "rawElapsedS": 64.18,
+          "calibratedIngameS": 59.99,
+          "player": "DFM Fisher",
+          "champion": "Azir",
+          "cs": 1
+        },
+        "jungle": {
+          "rawElapsedS": 69.19,
+          "calibratedIngameS": 65.0,
+          "player": "DFM Citrus",
+          "champion": "Chogath",
+          "cs": 2
+        },
+        "top": {
+          "rawElapsedS": 76.2,
+          "calibratedIngameS": 72.01,
+          "player": "DFM Momo",
+          "champion": "Zaahen",
+          "cs": 1
+        },
+        "support": {
+          "rawElapsedS": 101.18,
+          "calibratedIngameS": 96.99,
+          "player": "DFM Woody",
+          "champion": "Karma",
+          "cs": 1
+        }
+      },
+      "vodChecks": [
+        {
+          "provider": "youtube",
+          "parameter": "i97EzknTwOo",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-13T05:28:01.234Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 12208.01
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927392467",
+          "locale": "en-SG",
+          "vodFirstFrameTime": "2026-11-13T05:28:06.586Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 12202.66
+        },
+        {
+          "provider": "youtube",
+          "parameter": "qepPpuueP58",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-13T05:40:02.228Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 11487.02
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927397766",
+          "locale": "ja-JP",
+          "vodFirstFrameTime": "2026-11-13T05:39:58.887Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 11490.36
+        },
+        {
+          "provider": "youtube",
+          "parameter": "PuRPf5KDPXk",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-13T05:30:01.141Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 12088.11
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927393341",
+          "locale": "th-TH",
+          "vodFirstFrameTime": "2026-11-13T05:29:53.720Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 12095.53
+        },
+        {
+          "provider": "youtube",
+          "parameter": "qExBzGMknWY",
+          "locale": "vi-VN",
+          "vodFirstFrameTime": "2026-11-13T05:29:54.582Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 12094.67
+        },
+        {
+          "provider": "youtube",
+          "parameter": "PJHUlQROUUY",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-13T05:30:03.067Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 12086.18
+        },
+        {
+          "provider": "twitch",
+          "parameter": "2927393431",
+          "locale": "zh-TW",
+          "vodFirstFrameTime": "2026-11-13T05:30:01.505Z",
+          "offset": 0,
+          "feedFirstMinusVodFirstS": 12087.74
+        }
+      ]
+    }
+  ]
+}

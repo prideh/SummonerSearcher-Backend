@@ -1,0 +1,4134 @@
+{
+  "ddragonVersion": "16.22.1",
+  "items": {
+    "1001": {
+      "id": 1001,
+      "name": "Boots",
+      "totalGold": 300,
+      "depth": 1,
+      "tags": [
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1004": {
+      "id": 1004,
+      "name": "Faerie Charm",
+      "totalGold": 200,
+      "depth": 1,
+      "tags": [
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1006": {
+      "id": 1006,
+      "name": "Rejuvenation Bead",
+      "totalGold": 300,
+      "depth": 1,
+      "tags": [
+        "HealthRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1011": {
+      "id": 1011,
+      "name": "Giant's Belt",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "Health"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1018": {
+      "id": 1018,
+      "name": "Cloak of Agility",
+      "totalGold": 600,
+      "depth": 1,
+      "tags": [
+        "CriticalStrike"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1026": {
+      "id": 1026,
+      "name": "Blasting Wand",
+      "totalGold": 850,
+      "depth": 1,
+      "tags": [
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1027": {
+      "id": 1027,
+      "name": "Sapphire Crystal",
+      "totalGold": 300,
+      "depth": 1,
+      "tags": [
+        "Mana"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1028": {
+      "id": 1028,
+      "name": "Ruby Crystal",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "Health"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1029": {
+      "id": 1029,
+      "name": "Cloth Armor",
+      "totalGold": 300,
+      "depth": 1,
+      "tags": [
+        "Armor"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1031": {
+      "id": 1031,
+      "name": "Chain Vest",
+      "totalGold": 800,
+      "depth": 2,
+      "tags": [
+        "Armor"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1033": {
+      "id": 1033,
+      "name": "Null-Magic Mantle",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "SpellBlock"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1036": {
+      "id": 1036,
+      "name": "Long Sword",
+      "totalGold": 350,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1037": {
+      "id": 1037,
+      "name": "Pickaxe",
+      "totalGold": 875,
+      "depth": 1,
+      "tags": [
+        "Damage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1038": {
+      "id": 1038,
+      "name": "B. F. Sword",
+      "totalGold": 1300,
+      "depth": 1,
+      "tags": [
+        "Damage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1042": {
+      "id": 1042,
+      "name": "Dagger",
+      "totalGold": 250,
+      "depth": 1,
+      "tags": [
+        "AttackSpeed"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1043": {
+      "id": 1043,
+      "name": "Recurve Bow",
+      "totalGold": 700,
+      "depth": 2,
+      "tags": [
+        "AttackSpeed",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1052": {
+      "id": 1052,
+      "name": "Amplifying Tome",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1053": {
+      "id": 1053,
+      "name": "Vampiric Scepter",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "LifeSteal"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1054": {
+      "id": 1054,
+      "name": "Doran's Shield",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1055": {
+      "id": 1055,
+      "name": "Doran's Blade",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Damage",
+        "LifeSteal",
+        "SpellVamp",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1056": {
+      "id": 1056,
+      "name": "Doran's Ring",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Lane",
+        "ManaRegen",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1057": {
+      "id": 1057,
+      "name": "Negatron Cloak",
+      "totalGold": 850,
+      "depth": 2,
+      "tags": [
+        "SpellBlock"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1058": {
+      "id": 1058,
+      "name": "Needlessly Large Rod",
+      "totalGold": 1200,
+      "depth": 1,
+      "tags": [
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1082": {
+      "id": 1082,
+      "name": "Dark Seal",
+      "totalGold": 350,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1083": {
+      "id": 1083,
+      "name": "Cull",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "OnHit",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1086": {
+      "id": 1086,
+      "name": "Doran's Bow",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "AttackSpeed",
+        "SpellVamp",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1101": {
+      "id": 1101,
+      "name": "Scorchclaw Pup",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Jungle"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1102": {
+      "id": 1102,
+      "name": "Gustwalker Hatchling",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Jungle"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1103": {
+      "id": 1103,
+      "name": "Mosstomper Seedling",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Jungle"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1105": {
+      "id": 1105,
+      "name": "Mosstomper Seedling",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Jungle"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1106": {
+      "id": 1106,
+      "name": "Gustwalker Hatchling",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Jungle"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1107": {
+      "id": 1107,
+      "name": "Scorchclaw Pup",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Jungle"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1120": {
+      "id": 1120,
+      "name": "Doran's Helm",
+      "totalGold": 450,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "Armor",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1501": {
+      "id": 1501,
+      "name": "Fortification",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1502": {
+      "id": 1502,
+      "name": "Reinforced Armor",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1503": {
+      "id": 1503,
+      "name": "Warden's Eye",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "HealthRegen",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1505": {
+      "id": 1505,
+      "name": "Reinforced Armor",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1506": {
+      "id": 1506,
+      "name": "Reinforced Armor",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1507": {
+      "id": 1507,
+      "name": "Overcharged",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1508": {
+      "id": 1508,
+      "name": "Anti-tower Socks",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1509": {
+      "id": 1509,
+      "name": "Gusto",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1510": {
+      "id": 1510,
+      "name": "Phreakish Gusto",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1511": {
+      "id": 1511,
+      "name": "Super Mech Armor",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1512": {
+      "id": 1512,
+      "name": "Super Mech Power Field",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1515": {
+      "id": 1515,
+      "name": "Turret Plating",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1516": {
+      "id": 1516,
+      "name": "Structure Bounty",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "HealthRegen",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1517": {
+      "id": 1517,
+      "name": "Structure Bounty",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "HealthRegen",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1518": {
+      "id": 1518,
+      "name": "Structure Bounty",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "HealthRegen",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1519": {
+      "id": 1519,
+      "name": "Structure Bounty",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "HealthRegen",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1520": {
+      "id": 1520,
+      "name": "OvererchargedHA",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1521": {
+      "id": 1521,
+      "name": "Fortification",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1522": {
+      "id": 1522,
+      "name": "Tower Power-Up",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "Damage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1523": {
+      "id": 1523,
+      "name": "Overcharged",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "1524": {
+      "id": 1524,
+      "name": "Overgrowth",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "Damage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2001": {
+      "id": 2001,
+      "name": "Recall",
+      "totalGold": 60,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2003": {
+      "id": 2003,
+      "name": "Health Potion",
+      "totalGold": 50,
+      "depth": 1,
+      "tags": [
+        "HealthRegen",
+        "Consumable",
+        "Lane",
+        "Jungle"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2007": {
+      "id": 2007,
+      "name": "Disabled Recall",
+      "totalGold": 60,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2010": {
+      "id": 2010,
+      "name": "Total Biscuit of Everlasting Will",
+      "totalGold": 50,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2019": {
+      "id": 2019,
+      "name": "Steel Sigil",
+      "totalGold": 1100,
+      "depth": 2,
+      "tags": [
+        "Armor",
+        "Damage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2020": {
+      "id": 2020,
+      "name": "The Brutalizer",
+      "totalGold": 1337,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "CooldownReduction",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2021": {
+      "id": 2021,
+      "name": "Tunneler",
+      "totalGold": 1150,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "Damage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2022": {
+      "id": 2022,
+      "name": "Glowing Mote",
+      "totalGold": 250,
+      "depth": 1,
+      "tags": [
+        "CooldownReduction"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2031": {
+      "id": 2031,
+      "name": "Refillable Potion",
+      "totalGold": 150,
+      "depth": 1,
+      "tags": [
+        "HealthRegen",
+        "Consumable",
+        "Active",
+        "Lane",
+        "Jungle"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2033": {
+      "id": 2033,
+      "name": "Corrupting Potion",
+      "totalGold": 500,
+      "depth": 2,
+      "tags": [
+        "Active",
+        "Consumable",
+        "HealthRegen",
+        "Lane",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2051": {
+      "id": 2051,
+      "name": "Guardian's Horn",
+      "totalGold": 950,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2052": {
+      "id": 2052,
+      "name": "Poro-Snax",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2055": {
+      "id": 2055,
+      "name": "Control Ward",
+      "totalGold": 75,
+      "depth": 1,
+      "tags": [
+        "Consumable",
+        "Lane",
+        "Stealth",
+        "Vision"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2065": {
+      "id": 2065,
+      "name": "Shurelya's Battlesong",
+      "totalGold": 2200,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "Active",
+        "CooldownReduction",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2138": {
+      "id": 2138,
+      "name": "Elixir of Iron",
+      "totalGold": 500,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Consumable",
+        "NonbootsMovement",
+        "Tenacity"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2139": {
+      "id": 2139,
+      "name": "Elixir of Sorcery",
+      "totalGold": 500,
+      "depth": 1,
+      "tags": [
+        "Consumable",
+        "ManaRegen",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2140": {
+      "id": 2140,
+      "name": "Elixir of Wrath",
+      "totalGold": 500,
+      "depth": 1,
+      "tags": [
+        "Consumable",
+        "Damage",
+        "LifeSteal",
+        "SpellVamp"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2141": {
+      "id": 2141,
+      "name": "Cappa Juice",
+      "totalGold": 300,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "Consumable"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2150": {
+      "id": 2150,
+      "name": "Elixir of Skill",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Consumable"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2151": {
+      "id": 2151,
+      "name": "Elixir of Avarice",
+      "totalGold": 50,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Consumable",
+        "Tenacity"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2152": {
+      "id": 2152,
+      "name": "Elixir of Force",
+      "totalGold": 50,
+      "depth": 1,
+      "tags": [
+        "Consumable",
+        "Tenacity"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2403": {
+      "id": 2403,
+      "name": "Minion Dematerializer",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2420": {
+      "id": 2420,
+      "name": "Seeker's Armguard",
+      "totalGold": 1600,
+      "depth": 2,
+      "tags": [
+        "Armor",
+        "SpellDamage",
+        "Active"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2421": {
+      "id": 2421,
+      "name": "Shattered Armguard",
+      "totalGold": 1600,
+      "depth": 2,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2422": {
+      "id": 2422,
+      "name": "Slightly Magical Footwear",
+      "totalGold": 300,
+      "depth": 1,
+      "tags": [
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2501": {
+      "id": 2501,
+      "name": "Overlord's Bloodmail",
+      "totalGold": 3300,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2502": {
+      "id": 2502,
+      "name": "Unending Despair",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2503": {
+      "id": 2503,
+      "name": "Blackfire Torch",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2504": {
+      "id": 2504,
+      "name": "Kaenic Rookern",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "HealthRegen"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2508": {
+      "id": 2508,
+      "name": "Fated Ashes",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2510": {
+      "id": 2510,
+      "name": "Dusk and Dawn",
+      "totalGold": 3100,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "AttackSpeed",
+        "SpellDamage",
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2512": {
+      "id": 2512,
+      "name": "Fiendhunter Bolts",
+      "totalGold": 2650,
+      "depth": 3,
+      "tags": [
+        "CriticalStrike",
+        "AttackSpeed",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2517": {
+      "id": 2517,
+      "name": "Endless Hunger",
+      "totalGold": 3100,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "LifeSteal",
+        "SpellVamp",
+        "Tenacity",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2520": {
+      "id": 2520,
+      "name": "Bastionbreaker",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2522": {
+      "id": 2522,
+      "name": "Actualizer",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2523": {
+      "id": 2523,
+      "name": "Hexoptics C44",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2524": {
+      "id": 2524,
+      "name": "Bandlepipes",
+      "totalGold": 2300,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "Armor",
+        "AttackSpeed",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2525": {
+      "id": 2525,
+      "name": "Protoplasm Harness",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "NonbootsMovement",
+        "Tenacity",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "2526": {
+      "id": 2526,
+      "name": "Whispering Circlet",
+      "totalGold": 2250,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Mana",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "2530": {
+      "id": 2530,
+      "name": "Diadem of Songs",
+      "totalGold": 2250,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Mana",
+        "ManaRegen",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3002": {
+      "id": 3002,
+      "name": "Trailblazer",
+      "totalGold": 2400,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3003": {
+      "id": 3003,
+      "name": "Archangel's Staff",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3004": {
+      "id": 3004,
+      "name": "Manamune",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "Mana",
+        "CooldownReduction",
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3006": {
+      "id": 3006,
+      "name": "Berserker's Greaves",
+      "totalGold": 1100,
+      "depth": 2,
+      "tags": [
+        "AttackSpeed",
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3008": {
+      "id": 3008,
+      "name": "Gluttonous Greaves",
+      "totalGold": 1100,
+      "depth": 2,
+      "tags": [
+        "LifeSteal",
+        "SpellVamp",
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3009": {
+      "id": 3009,
+      "name": "Boots of Swiftness",
+      "totalGold": 1000,
+      "depth": 2,
+      "tags": [
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3010": {
+      "id": 3010,
+      "name": "Symbiotic Soles",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3011": {
+      "id": 3011,
+      "name": "Chemtech Putrifier",
+      "totalGold": 1900,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3013": {
+      "id": 3013,
+      "name": "Synchronized Souls",
+      "totalGold": 900,
+      "depth": 3,
+      "tags": [
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3020": {
+      "id": 3020,
+      "name": "Sorcerer's Shoes",
+      "totalGold": 1100,
+      "depth": 2,
+      "tags": [
+        "Boots",
+        "MagicPenetration"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3024": {
+      "id": 3024,
+      "name": "Glacial Buckler",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "Armor",
+        "Mana",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3026": {
+      "id": 3026,
+      "name": "Guardian Angel",
+      "totalGold": 3200,
+      "depth": 3,
+      "tags": [
+        "Armor",
+        "Damage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3031": {
+      "id": 3031,
+      "name": "Infinity Edge",
+      "totalGold": 3500,
+      "depth": 2,
+      "tags": [
+        "CriticalStrike",
+        "Damage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3032": {
+      "id": 3032,
+      "name": "Yun Tal Wildarrows",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike",
+        "AttackSpeed"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3033": {
+      "id": 3033,
+      "name": "Mortal Reminder",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3035": {
+      "id": 3035,
+      "name": "Last Whisper",
+      "totalGold": 1450,
+      "depth": 2,
+      "tags": [
+        "ArmorPenetration",
+        "Damage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3036": {
+      "id": 3036,
+      "name": "Lord Dominik's Regards",
+      "totalGold": 3300,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3040": {
+      "id": 3040,
+      "name": "Seraph's Embrace",
+      "totalGold": 2900,
+      "depth": 1,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3041": {
+      "id": 3041,
+      "name": "Mejai's Soulstealer",
+      "totalGold": 1500,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3042": {
+      "id": 3042,
+      "name": "Muramana",
+      "totalGold": 2900,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "Mana",
+        "CooldownReduction",
+        "OnHit",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3044": {
+      "id": 3044,
+      "name": "Phage",
+      "totalGold": 1100,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "Damage",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3046": {
+      "id": 3046,
+      "name": "Phantom Dancer",
+      "totalGold": 2650,
+      "depth": 3,
+      "tags": [
+        "CriticalStrike",
+        "AttackSpeed",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3047": {
+      "id": 3047,
+      "name": "Plated Steelcaps",
+      "totalGold": 1200,
+      "depth": 2,
+      "tags": [
+        "Armor",
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3050": {
+      "id": 3050,
+      "name": "Zeke's Convergence",
+      "totalGold": 2200,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "Armor",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3051": {
+      "id": 3051,
+      "name": "Hearthbound Axe",
+      "totalGold": 1200,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "AttackSpeed"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3053": {
+      "id": 3053,
+      "name": "Sterak's Gage",
+      "totalGold": 3200,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "Tenacity"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3057": {
+      "id": 3057,
+      "name": "Sheen",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3065": {
+      "id": 3065,
+      "name": "Spirit Visage",
+      "totalGold": 2700,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "HealthRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3066": {
+      "id": 3066,
+      "name": "Winged Moonplate",
+      "totalGold": 800,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3067": {
+      "id": 3067,
+      "name": "Kindlegem",
+      "totalGold": 800,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3068": {
+      "id": 3068,
+      "name": "Sunfire Aegis",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor",
+        "Aura",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3070": {
+      "id": 3070,
+      "name": "Tear of the Goddess",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "Mana",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3071": {
+      "id": 3071,
+      "name": "Black Cleaver",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "CooldownReduction",
+        "OnHit",
+        "NonbootsMovement",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3072": {
+      "id": 3072,
+      "name": "Bloodthirster",
+      "totalGold": 3400,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "LifeSteal"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3073": {
+      "id": 3073,
+      "name": "Experimental Hexplate",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "AttackSpeed",
+        "CooldownReduction",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3074": {
+      "id": 3074,
+      "name": "Ravenous Hydra",
+      "totalGold": 3300,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "LifeSteal",
+        "CooldownReduction",
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3075": {
+      "id": 3075,
+      "name": "Thornmail",
+      "totalGold": 2450,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3076": {
+      "id": 3076,
+      "name": "Bramble Vest",
+      "totalGold": 800,
+      "depth": 2,
+      "tags": [
+        "Armor"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3077": {
+      "id": 3077,
+      "name": "Tiamat",
+      "totalGold": 1200,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3078": {
+      "id": 3078,
+      "name": "Trinity Force",
+      "totalGold": 3333,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "AttackSpeed",
+        "CooldownReduction",
+        "OnHit",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3082": {
+      "id": 3082,
+      "name": "Warden's Mail",
+      "totalGold": 1000,
+      "depth": 2,
+      "tags": [
+        "Armor"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3083": {
+      "id": 3083,
+      "name": "Warmog's Armor",
+      "totalGold": 3100,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "HealthRegen"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3084": {
+      "id": 3084,
+      "name": "Heartsteel",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "HealthRegen"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3085": {
+      "id": 3085,
+      "name": "Runaan's Hurricane",
+      "totalGold": 2650,
+      "depth": 3,
+      "tags": [
+        "CriticalStrike",
+        "AttackSpeed",
+        "OnHit",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3086": {
+      "id": 3086,
+      "name": "Zeal",
+      "totalGold": 1200,
+      "depth": 2,
+      "tags": [
+        "CriticalStrike",
+        "AttackSpeed",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3087": {
+      "id": 3087,
+      "name": "Statikk Shiv",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "AttackSpeed",
+        "SpellDamage",
+        "OnHit",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3089": {
+      "id": 3089,
+      "name": "Rabadon's Deathcap",
+      "totalGold": 3500,
+      "depth": 2,
+      "tags": [
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3091": {
+      "id": 3091,
+      "name": "Wit's End",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "SpellBlock",
+        "AttackSpeed",
+        "OnHit",
+        "Tenacity"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3094": {
+      "id": 3094,
+      "name": "Rapid Firecannon",
+      "totalGold": 2650,
+      "depth": 3,
+      "tags": [
+        "CriticalStrike",
+        "AttackSpeed",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3095": {
+      "id": 3095,
+      "name": "Stormrazor",
+      "totalGold": 3200,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike",
+        "AttackSpeed",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3100": {
+      "id": 3100,
+      "name": "Lich Bane",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "OnHit",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3102": {
+      "id": 3102,
+      "name": "Banshee's Veil",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "SpellBlock",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3107": {
+      "id": 3107,
+      "name": "Redemption",
+      "totalGold": 2300,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3108": {
+      "id": 3108,
+      "name": "Fiendish Codex",
+      "totalGold": 850,
+      "depth": 2,
+      "tags": [
+        "SpellDamage",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3109": {
+      "id": 3109,
+      "name": "Knight's Vow",
+      "totalGold": 2300,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "Armor",
+        "Aura",
+        "Active",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3110": {
+      "id": 3110,
+      "name": "Frozen Heart",
+      "totalGold": 2500,
+      "depth": 3,
+      "tags": [
+        "Armor",
+        "Mana",
+        "Aura",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3111": {
+      "id": 3111,
+      "name": "Mercury's Treads",
+      "totalGold": 1250,
+      "depth": 2,
+      "tags": [
+        "Boots",
+        "SpellBlock",
+        "Tenacity"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3112": {
+      "id": 3112,
+      "name": "Guardian's Orb",
+      "totalGold": 950,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "ManaRegen",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3113": {
+      "id": 3113,
+      "name": "Aether Wisp",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "NonbootsMovement",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3114": {
+      "id": 3114,
+      "name": "Forbidden Idol",
+      "totalGold": 600,
+      "depth": 2,
+      "tags": [
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3115": {
+      "id": 3115,
+      "name": "Nashor's Tooth",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "AttackSpeed",
+        "SpellDamage",
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3116": {
+      "id": 3116,
+      "name": "Rylai's Crystal Scepter",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "Slow"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3117": {
+      "id": 3117,
+      "name": "Mobility Boots",
+      "totalGold": 1000,
+      "depth": 2,
+      "tags": [
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3118": {
+      "id": 3118,
+      "name": "Malignance",
+      "totalGold": 2700,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3119": {
+      "id": 3119,
+      "name": "Winter's Approach",
+      "totalGold": 2400,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3121": {
+      "id": 3121,
+      "name": "Fimbulwinter",
+      "totalGold": 2400,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3123": {
+      "id": 3123,
+      "name": "Executioner's Calling",
+      "totalGold": 800,
+      "depth": 2,
+      "tags": [
+        "Damage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3124": {
+      "id": 3124,
+      "name": "Guinsoo's Rageblade",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "AttackSpeed",
+        "SpellDamage",
+        "OnHit"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3133": {
+      "id": 3133,
+      "name": "Caulfield's Warhammer",
+      "totalGold": 1050,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3134": {
+      "id": 3134,
+      "name": "Serrated Dirk",
+      "totalGold": 1000,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3135": {
+      "id": 3135,
+      "name": "Void Staff",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "MagicPenetration",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3137": {
+      "id": 3137,
+      "name": "Cryptbloom",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "MagicPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3139": {
+      "id": 3139,
+      "name": "Mercurial Scimitar",
+      "totalGold": 3200,
+      "depth": 3,
+      "tags": [
+        "SpellBlock",
+        "Damage",
+        "LifeSteal",
+        "Active",
+        "NonbootsMovement",
+        "Tenacity"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3140": {
+      "id": 3140,
+      "name": "Quicksilver Sash",
+      "totalGold": 1300,
+      "depth": 2,
+      "tags": [
+        "Active",
+        "SpellBlock"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3142": {
+      "id": 3142,
+      "name": "Youmuu's Ghostblade",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "Active",
+        "NonbootsMovement",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3143": {
+      "id": 3143,
+      "name": "Randuin's Omen",
+      "totalGold": 2700,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor",
+        "Active",
+        "Slow"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3144": {
+      "id": 3144,
+      "name": "Scout's Slingshot",
+      "totalGold": 600,
+      "depth": 2,
+      "tags": [
+        "AttackSpeed"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3145": {
+      "id": 3145,
+      "name": "Hextech Alternator",
+      "totalGold": 1100,
+      "depth": 2,
+      "tags": [
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3146": {
+      "id": 3146,
+      "name": "Hextech Gunblade",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "LifeSteal",
+        "SpellDamage",
+        "Active",
+        "SpellVamp"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3147": {
+      "id": 3147,
+      "name": "Haunting Guise",
+      "totalGold": 1300,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3152": {
+      "id": 3152,
+      "name": "Hextech Rocketbelt",
+      "totalGold": 2650,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "Active",
+        "CooldownReduction",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3153": {
+      "id": 3153,
+      "name": "Blade of The Ruined King",
+      "totalGold": 3200,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "AttackSpeed",
+        "LifeSteal",
+        "Slow",
+        "OnHit"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3155": {
+      "id": 3155,
+      "name": "Hexdrinker",
+      "totalGold": 1300,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "SpellBlock"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3156": {
+      "id": 3156,
+      "name": "Maw of Malmortius",
+      "totalGold": 3100,
+      "depth": 3,
+      "tags": [
+        "SpellBlock",
+        "Damage",
+        "LifeSteal",
+        "SpellVamp",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3157": {
+      "id": 3157,
+      "name": "Zhonya's Hourglass",
+      "totalGold": 3250,
+      "depth": 3,
+      "tags": [
+        "Armor",
+        "SpellDamage",
+        "Active"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3158": {
+      "id": 3158,
+      "name": "Ionian Boots of Lucidity",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "Boots",
+        "CooldownReduction"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3161": {
+      "id": 3161,
+      "name": "Spear of Shojin",
+      "totalGold": 3100,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3165": {
+      "id": 3165,
+      "name": "Morellonomicon",
+      "totalGold": 2850,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3168": {
+      "id": 3168,
+      "name": "Immortal Path",
+      "totalGold": 1100,
+      "depth": 3,
+      "tags": [
+        "LifeSteal",
+        "SpellVamp",
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3170": {
+      "id": 3170,
+      "name": "Swiftmarch",
+      "totalGold": 1000,
+      "depth": 3,
+      "tags": [
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3171": {
+      "id": 3171,
+      "name": "Crimson Lucidity",
+      "totalGold": 900,
+      "depth": 3,
+      "tags": [
+        "CooldownReduction",
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3172": {
+      "id": 3172,
+      "name": "Gunmetal Greaves",
+      "totalGold": 1100,
+      "depth": 3,
+      "tags": [
+        "AttackSpeed",
+        "LifeSteal",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3173": {
+      "id": 3173,
+      "name": "Chainlaced Crushers",
+      "totalGold": 1250,
+      "depth": 3,
+      "tags": [
+        "SpellBlock",
+        "Boots",
+        "Tenacity",
+        "MagicResist"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3174": {
+      "id": 3174,
+      "name": "Armored Advance",
+      "totalGold": 1200,
+      "depth": 3,
+      "tags": [
+        "Armor",
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3175": {
+      "id": 3175,
+      "name": "Spellslinger's Shoes",
+      "totalGold": 1100,
+      "depth": 3,
+      "tags": [
+        "Boots",
+        "MagicPenetration"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3176": {
+      "id": 3176,
+      "name": "Forever Forward",
+      "totalGold": 900,
+      "depth": 4,
+      "tags": [
+        "Boots"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": true
+    },
+    "3177": {
+      "id": 3177,
+      "name": "Guardian's Blade",
+      "totalGold": 950,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Damage",
+        "Lane",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3179": {
+      "id": 3179,
+      "name": "Umbral Glaive",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "Vision",
+        "CooldownReduction",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3181": {
+      "id": 3181,
+      "name": "Hullbreaker",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3184": {
+      "id": 3184,
+      "name": "Guardian's Hammer",
+      "totalGold": 950,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Damage",
+        "LifeSteal",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3190": {
+      "id": 3190,
+      "name": "Locket of the Iron Solari",
+      "totalGold": 2200,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "Armor",
+        "Aura",
+        "Active",
+        "MagicResist",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3211": {
+      "id": 3211,
+      "name": "Spectre's Cowl",
+      "totalGold": 1250,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "SpellBlock"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "322065": {
+      "id": 322065,
+      "name": "Shurelya's Battlesong",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "Active",
+        "CooldownReduction",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3222": {
+      "id": 3222,
+      "name": "Mikael's Blessing",
+      "totalGold": 2300,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "ManaRegen",
+        "Active",
+        "CooldownReduction",
+        "Tenacity",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "322526": {
+      "id": 322526,
+      "name": "Whispering Circlet",
+      "totalGold": 2250,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Mana",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "322530": {
+      "id": 322530,
+      "name": "Diadem of Songs",
+      "totalGold": 2250,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Mana",
+        "ManaRegen",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323002": {
+      "id": 323002,
+      "name": "Trailblazer",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323003": {
+      "id": 323003,
+      "name": "Archangel's Staff",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323004": {
+      "id": 323004,
+      "name": "Manamune",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "Mana",
+        "CooldownReduction",
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323040": {
+      "id": 323040,
+      "name": "Seraph's Embrace",
+      "totalGold": 2900,
+      "depth": 1,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323042": {
+      "id": 323042,
+      "name": "Muramana",
+      "totalGold": 2900,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "Mana",
+        "CooldownReduction",
+        "OnHit",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323050": {
+      "id": 323050,
+      "name": "Zeke's Convergence",
+      "totalGold": 2300,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "Armor",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323070": {
+      "id": 323070,
+      "name": "Tear of the Goddess",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "Mana",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "323075": {
+      "id": 323075,
+      "name": "Thornmail",
+      "totalGold": 2650,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323107": {
+      "id": 323107,
+      "name": "Redemption",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323109": {
+      "id": 323109,
+      "name": "Knight's Vow",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "Armor",
+        "Aura",
+        "Active",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323110": {
+      "id": 323110,
+      "name": "Frozen Heart",
+      "totalGold": 2700,
+      "depth": 3,
+      "tags": [
+        "Armor",
+        "Mana",
+        "Aura",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323119": {
+      "id": 323119,
+      "name": "Winter's Approach",
+      "totalGold": 2400,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323121": {
+      "id": 323121,
+      "name": "Fimbulwinter",
+      "totalGold": 2400,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323190": {
+      "id": 323190,
+      "name": "Locket of the Iron Solari",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "Armor",
+        "Aura",
+        "Active",
+        "MagicResist",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323222": {
+      "id": 323222,
+      "name": "Mikael's Blessing",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "ManaRegen",
+        "Active",
+        "CooldownReduction",
+        "Tenacity",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "323504": {
+      "id": 323504,
+      "name": "Ardent Censer",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "AttackSpeed",
+        "SpellDamage",
+        "ManaRegen",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "324005": {
+      "id": 324005,
+      "name": "Imperial Mandate",
+      "totalGold": 2400,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "326616": {
+      "id": 326616,
+      "name": "Staff of Flowing Water",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "326617": {
+      "id": 326617,
+      "name": "Moonstone Renewer",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "326620": {
+      "id": 326620,
+      "name": "Echoes of Helia",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "326621": {
+      "id": 326621,
+      "name": "Dawncore",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "326657": {
+      "id": 326657,
+      "name": "Rod of Ages",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "SpellDamage",
+        "Mana",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "328020": {
+      "id": 328020,
+      "name": "Abyssal Mask",
+      "totalGold": 2850,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "CooldownReduction",
+        "MagicResist",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3302": {
+      "id": 3302,
+      "name": "Terminus",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "AttackSpeed",
+        "OnHit",
+        "MagicPenetration",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3330": {
+      "id": 3330,
+      "name": "Scarecrow Effigy",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Active",
+        "Jungle",
+        "Lane",
+        "Trinket",
+        "Vision"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3340": {
+      "id": 3340,
+      "name": "Stealth Ward",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Active",
+        "Jungle",
+        "Lane",
+        "Trinket",
+        "Vision"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3363": {
+      "id": 3363,
+      "name": "Farsight Alteration",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Active",
+        "Trinket",
+        "Vision"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3364": {
+      "id": 3364,
+      "name": "Oracle Lens",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Active",
+        "Trinket",
+        "Vision"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3400": {
+      "id": 3400,
+      "name": "Your Cut",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Consumable",
+        "GoldPer"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3504": {
+      "id": 3504,
+      "name": "Ardent Censer",
+      "totalGold": 2200,
+      "depth": 3,
+      "tags": [
+        "AttackSpeed",
+        "SpellDamage",
+        "ManaRegen",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3508": {
+      "id": 3508,
+      "name": "Essence Reaver",
+      "totalGold": 3050,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike",
+        "ManaRegen",
+        "CooldownReduction",
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3599": {
+      "id": 3599,
+      "name": "Kalista's Black Spear",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Consumable"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3600": {
+      "id": 3600,
+      "name": "Kalista's Black Spear",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "Consumable"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3742": {
+      "id": 3742,
+      "name": "Dead Man's Plate",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor",
+        "Slow",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3748": {
+      "id": 3748,
+      "name": "Titanic Hydra",
+      "totalGold": 3300,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "Damage",
+        "OnHit"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3801": {
+      "id": 3801,
+      "name": "Crystalline Bracer",
+      "totalGold": 800,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "HealthRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3802": {
+      "id": 3802,
+      "name": "Lost Chapter",
+      "totalGold": 1200,
+      "depth": 2,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3803": {
+      "id": 3803,
+      "name": "Catalyst of Aeons",
+      "totalGold": 1300,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "Mana",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3814": {
+      "id": 3814,
+      "name": "Edge of Night",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "3865": {
+      "id": 3865,
+      "name": "World Atlas",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "ManaRegen",
+        "Vision",
+        "GoldPer",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3866": {
+      "id": 3866,
+      "name": "Runic Compass",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "Vision",
+        "GoldPer",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3867": {
+      "id": 3867,
+      "name": "Bounty of Worlds",
+      "totalGold": 400,
+      "depth": 1,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "Vision",
+        "GoldPer",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3869": {
+      "id": 3869,
+      "name": "Celestial Opposition",
+      "totalGold": 400,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "ManaRegen",
+        "Vision",
+        "GoldPer",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3870": {
+      "id": 3870,
+      "name": "Dream Maker",
+      "totalGold": 400,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "ManaRegen",
+        "Vision",
+        "GoldPer",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3871": {
+      "id": 3871,
+      "name": "Zaz'Zak's Realmspike",
+      "totalGold": 400,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "ManaRegen",
+        "Vision",
+        "GoldPer",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3876": {
+      "id": 3876,
+      "name": "Solstice Sleigh",
+      "totalGold": 400,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "ManaRegen",
+        "Vision",
+        "GoldPer",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3877": {
+      "id": 3877,
+      "name": "Bloodsong",
+      "totalGold": 400,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "ManaRegen",
+        "Vision",
+        "GoldPer",
+        "Lane"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3901": {
+      "id": 3901,
+      "name": "<rarityLegendary>Fire at Will</rarityLegendary><br><subtitleLeft><silver>500 Silver Serpents</silver></subtitleLeft>",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3902": {
+      "id": 3902,
+      "name": "<rarityLegendary>Death's Daughter</rarityLegendary><br><subtitleLeft><silver>500 Silver Serpents</silver></subtitleLeft>",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3903": {
+      "id": 3903,
+      "name": "<rarityLegendary>Raise Morale</rarityLegendary><br><subtitleLeft><silver>500 Silver Serpents</silver></subtitleLeft>",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "3916": {
+      "id": 3916,
+      "name": "Oblivion Orb",
+      "totalGold": 800,
+      "depth": 2,
+      "tags": [
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "4005": {
+      "id": 4005,
+      "name": "Imperial Mandate",
+      "totalGold": 2400,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "4401": {
+      "id": 4401,
+      "name": "Force of Nature",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "4628": {
+      "id": 4628,
+      "name": "Horizon Focus",
+      "totalGold": 2700,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "4629": {
+      "id": 4629,
+      "name": "Cosmic Drive",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "4630": {
+      "id": 4630,
+      "name": "Blighting Jewel",
+      "totalGold": 1100,
+      "depth": 2,
+      "tags": [
+        "MagicPenetration",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "4632": {
+      "id": 4632,
+      "name": "Verdant Barrier",
+      "totalGold": 1600,
+      "depth": 2,
+      "tags": [
+        "SpellBlock",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "4633": {
+      "id": 4633,
+      "name": "Riftmaker",
+      "totalGold": 3100,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "CooldownReduction",
+        "SpellVamp"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "4635": {
+      "id": 4635,
+      "name": "Leeching Leer",
+      "totalGold": 1265,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "SpellVamp"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "4636": {
+      "id": 4636,
+      "name": "Night Harvester",
+      "totalGold": 2765,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "CooldownReduction",
+        "NonbootsMovement",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "4637": {
+      "id": 4637,
+      "name": "Demonic Embrace",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "4642": {
+      "id": 4642,
+      "name": "Bandleglass Mirror",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "4645": {
+      "id": 4645,
+      "name": "Shadowflame",
+      "totalGold": 3200,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "MagicPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "4646": {
+      "id": 4646,
+      "name": "Stormsurge",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "GoldPer",
+        "NonbootsMovement",
+        "MagicPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6333": {
+      "id": 6333,
+      "name": "Death's Dance",
+      "totalGold": 3300,
+      "depth": 3,
+      "tags": [
+        "Armor",
+        "Damage",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6609": {
+      "id": 6609,
+      "name": "Chempunk Chainsword",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6610": {
+      "id": 6610,
+      "name": "Sundered Sky",
+      "totalGold": 3100,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6616": {
+      "id": 6616,
+      "name": "Staff of Flowing Water",
+      "totalGold": 2250,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6617": {
+      "id": 6617,
+      "name": "Moonstone Renewer",
+      "totalGold": 2200,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6620": {
+      "id": 6620,
+      "name": "Echoes of Helia",
+      "totalGold": 2200,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "ManaRegen",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6621": {
+      "id": 6621,
+      "name": "Dawncore",
+      "totalGold": 2500,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663039": {
+      "id": 663039,
+      "name": "Atma's Reckoning",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "CriticalStrike",
+        "Lane"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663056": {
+      "id": 663056,
+      "name": "Demon King's Crown",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Armor",
+        "Damage",
+        "AttackSpeed",
+        "SpellDamage",
+        "MagicResist",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663058": {
+      "id": 663058,
+      "name": "Shield of Molten Stone",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "Armor"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663059": {
+      "id": 663059,
+      "name": "Cloak of Starry Night",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "SpellBlock"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663060": {
+      "id": 663060,
+      "name": "Sword of the Divine",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "CriticalStrike",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663064": {
+      "id": 663064,
+      "name": "Veigar's Talisman of Ascension",
+      "totalGold": 900,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "6631": {
+      "id": 6631,
+      "name": "Stridebreaker",
+      "totalGold": 3300,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Damage",
+        "AttackSpeed",
+        "Slow"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663146": {
+      "id": 663146,
+      "name": "Hextech Gunblade",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "LifeSteal",
+        "SpellDamage",
+        "Active",
+        "SpellVamp"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663172": {
+      "id": 663172,
+      "name": "Zephyr",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "AttackSpeed",
+        "CooldownReduction",
+        "OnHit",
+        "NonbootsMovement",
+        "Tenacity"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "663193": {
+      "id": 663193,
+      "name": "Gargoyle Stoneplate",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "SpellBlock",
+        "Armor",
+        "Active",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "664011": {
+      "id": 664011,
+      "name": "Sword of Blossoming Dawn",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "CooldownReduction",
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "664403": {
+      "id": 664403,
+      "name": "The Golden Spatula",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "HealthRegen",
+        "Armor",
+        "Damage",
+        "CriticalStrike",
+        "AttackSpeed",
+        "LifeSteal",
+        "SpellDamage",
+        "Mana",
+        "ManaRegen",
+        "CooldownReduction",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "664644": {
+      "id": 664644,
+      "name": "Crown of the Shattered Queen",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "Mana",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6653": {
+      "id": 6653,
+      "name": "Liandry's Torment",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6655": {
+      "id": 6655,
+      "name": "Luden's Echo",
+      "totalGold": 2750,
+      "depth": 3,
+      "tags": [
+        "SpellDamage",
+        "Mana",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6657": {
+      "id": 6657,
+      "name": "Rod of Ages",
+      "totalGold": 2600,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "HealthRegen",
+        "SpellDamage",
+        "Mana",
+        "ManaRegen"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6660": {
+      "id": 6660,
+      "name": "Bami's Cinder",
+      "totalGold": 900,
+      "depth": 2,
+      "tags": [
+        "Health",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "6662": {
+      "id": 6662,
+      "name": "Iceborn Gauntlet",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Armor",
+        "CooldownReduction",
+        "Slow",
+        "OnHit",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6664": {
+      "id": 6664,
+      "name": "Hollow Radiance",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "HealthRegen",
+        "Aura",
+        "MagicResist",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6665": {
+      "id": 6665,
+      "name": "Jak'Sho, The Protean",
+      "totalGold": 3200,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "Armor",
+        "MagicResist"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6670": {
+      "id": 6670,
+      "name": "Noonquiver",
+      "totalGold": 1300,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "CriticalStrike"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "667101": {
+      "id": 667101,
+      "name": "Gambler's Blade",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "NonbootsMovement",
+        "MagicPenetration",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "667109": {
+      "id": 667109,
+      "name": "Cruelty",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Armor",
+        "SpellDamage",
+        "MagicResist"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "667112": {
+      "id": 667112,
+      "name": "Flesheater",
+      "totalGold": 2500,
+      "depth": 1,
+      "tags": [
+        "Damage",
+        "SpellDamage",
+        "MagicPenetration",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6672": {
+      "id": 6672,
+      "name": "Kraken Slayer",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "AttackSpeed",
+        "OnHit",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6673": {
+      "id": 6673,
+      "name": "Immortal Shieldbow",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6675": {
+      "id": 6675,
+      "name": "Navori Flickerblade",
+      "totalGold": 2650,
+      "depth": 3,
+      "tags": [
+        "CriticalStrike",
+        "AttackSpeed",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6676": {
+      "id": 6676,
+      "name": "The Collector",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "667666": {
+      "id": 667666,
+      "name": "The Collector",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CriticalStrike",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6690": {
+      "id": 6690,
+      "name": "Rectrix",
+      "totalGold": 775,
+      "depth": 2,
+      "tags": [
+        "Damage",
+        "NonbootsMovement"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "6692": {
+      "id": 6692,
+      "name": "Eclipse",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6693": {
+      "id": 6693,
+      "name": "Prowler's Claw",
+      "totalGold": 2850,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CooldownReduction",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6694": {
+      "id": 6694,
+      "name": "Serylda's Grudge",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "CooldownReduction",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6695": {
+      "id": 6695,
+      "name": "Serpent's Fang",
+      "totalGold": 2500,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6696": {
+      "id": 6696,
+      "name": "Axiom Arc",
+      "totalGold": 2750,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6697": {
+      "id": 6697,
+      "name": "Hubris",
+      "totalGold": 2800,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "Active",
+        "CooldownReduction",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6698": {
+      "id": 6698,
+      "name": "Profane Hydra",
+      "totalGold": 2850,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "Active",
+        "CooldownReduction",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6699": {
+      "id": 6699,
+      "name": "Voltaic Cyclosword",
+      "totalGold": 3000,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "Active",
+        "CooldownReduction",
+        "ArmorPenetration",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "6701": {
+      "id": 6701,
+      "name": "Opportunity",
+      "totalGold": 2700,
+      "depth": 3,
+      "tags": [
+        "Damage",
+        "Active",
+        "NonbootsMovement",
+        "ArmorPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "7050": {
+      "id": 7050,
+      "name": "Gangplank Placeholder",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "771500": {
+      "id": 771500,
+      "name": "Penetrating Bullets",
+      "totalGold": 0,
+      "depth": 1,
+      "tags": [
+        "HealthRegen",
+        "ManaRegen",
+        "OnHit"
+      ],
+      "isCompletedLegendary": false,
+      "isTier2Boots": false
+    },
+    "8001": {
+      "id": 8001,
+      "name": "Anathema's Chains",
+      "totalGold": 2500,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "Active",
+        "CooldownReduction",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "8010": {
+      "id": 8010,
+      "name": "Bloodletter's Curse",
+      "totalGold": 2900,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellDamage",
+        "CooldownReduction",
+        "MagicPenetration"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    },
+    "8020": {
+      "id": 8020,
+      "name": "Abyssal Mask",
+      "totalGold": 2650,
+      "depth": 3,
+      "tags": [
+        "Health",
+        "SpellBlock",
+        "CooldownReduction",
+        "MagicResist",
+        "AbilityHaste"
+      ],
+      "isCompletedLegendary": true,
+      "isTier2Boots": false
+    }
+  }
+}

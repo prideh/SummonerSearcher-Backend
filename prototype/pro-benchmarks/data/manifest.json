@@ -1,0 +1,143 @@
+{
+  "ingestedAtUtc": "2026-12-31T12:54:06Z",
+  "targetPatchMajorMinor": "16.22",
+  "ddragonVersion": "16.22.1",
+  "paceMs": 150,
+  "httpStats": {
+    "requests": 891,
+    "retries": 0,
+    "errors": 0,
+    "http_204": 0
+  },
+  "elapsedSeconds": 328.97,
+  "games": [
+    {
+      "gameId": "117393592614464361",
+      "league": "LCP P&R",
+      "teams": [
+        "SGW",
+        "DFM"
+      ],
+      "gameNumber": 1,
+      "startTime": "2026-11-13T06:00:00Z",
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-13T06:12:25.230Z",
+      "finishedFrameTimestamp": "2026-11-13T06:41:35.564Z",
+      "windowCount": 176,
+      "itemCompletionCount": 34,
+      "file": "raw/game_117393592614464361.json"
+    },
+    {
+      "gameId": "117393592614464362",
+      "league": "LCP P&R",
+      "teams": [
+        "SGW",
+        "DFM"
+      ],
+      "gameNumber": 2,
+      "startTime": "2026-11-13T06:00:00Z",
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-13T07:01:31.047Z",
+      "finishedFrameTimestamp": "2026-11-13T07:37:12.777Z",
+      "windowCount": 215,
+      "itemCompletionCount": 47,
+      "file": "raw/game_117393592614464362.json"
+    },
+    {
+      "gameId": "117393592614464363",
+      "league": "LCP P&R",
+      "teams": [
+        "SGW",
+        "DFM"
+      ],
+      "gameNumber": 3,
+      "startTime": "2026-11-13T06:00:00Z",
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-13T07:56:27.064Z",
+      "finishedFrameTimestamp": "2026-11-13T08:33:43.283Z",
+      "windowCount": 225,
+      "itemCompletionCount": 48,
+      "file": "raw/game_117393592614464363.json"
+    },
+    {
+      "gameId": "117393592614464364",
+      "league": "LCP P&R",
+      "teams": [
+        "SGW",
+        "DFM"
+      ],
+      "gameNumber": 4,
+      "startTime": "2026-11-13T06:00:00Z",
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-13T08:51:29.249Z",
+      "finishedFrameTimestamp": "2026-11-13T09:22:27.449Z",
+      "windowCount": 187,
+      "itemCompletionCount": 36,
+      "file": "raw/game_117393592614464364.json"
+    },
+    {
+      "gameId": "117393592614464355",
+      "league": "LCP P&R",
+      "teams": [
+        "NTH",
+        "SGW"
+      ],
+      "gameNumber": 1,
+      "startTime": "2026-11-12T06:00:00Z",
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-12T06:09:03.111Z",
+      "finishedFrameTimestamp": "2026-11-12T06:46:09.094Z",
+      "windowCount": 223,
+      "itemCompletionCount": 40,
+      "file": "raw/game_117393592614464355.json"
+    },
+    {
+      "gameId": "117393592614464356",
+      "league": "LCP P&R",
+      "teams": [
+        "NTH",
+        "SGW"
+      ],
+      "gameNumber": 2,
+      "startTime": "2026-11-12T06:00:00Z",
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-12T07:04:14.120Z",
+      "finishedFrameTimestamp": "2026-11-12T07:37:24.623Z",
+      "windowCount": 200,
+      "itemCompletionCount": 39,
+      "file": "raw/game_117393592614464356.json"
+    },
+    {
+      "gameId": "117393592614464357",
+      "league": "LCP P&R",
+      "teams": [
+        "NTH",
+        "SGW"
+      ],
+      "gameNumber": 3,
+      "startTime": "2026-11-12T06:00:00Z",
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-12T07:55:37.131Z",
+      "finishedFrameTimestamp": "2026-11-12T08:31:12.685Z",
+      "windowCount": 215,
+      "itemCompletionCount": 43,
+      "file": "raw/game_117393592614464357.json"
+    },
+    {
+      "gameId": "117393592614464349",
+      "league": "LCP P&R",
+      "teams": [
+        "FAK",
+        "GZ"
+      ],
+      "gameNumber": 1,
+      "startTime": "2026-11-11T09:00:00Z",
+      "patchVersion": "16.22.834.8910",
+      "firstFrameTimestamp": "2026-11-11T09:13:35.050Z",
+      "finishedFrameTimestamp": "2026-11-11T09:42:50.186Z",
+      "windowCount": 177,
+      "itemCompletionCount": 34,
+      "file": "raw/game_117393592614464349.json"
+    }
+  ]
+}
