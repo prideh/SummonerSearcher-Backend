@@ -3,7 +3,7 @@
 Bounded, private prototype for evaluating `feed.lolesports.com/livestats/v1` + `lolesports.com/api/gql` (`homeEvents`) as a source for pro-game comparisons, and for measuring wall-clock-to-in-game-clock alignment error bounds.
 
 **Scope & guardrails:**
-- Private prototype on a review branch only (`feature/pro-benchmark-prototype`).
+- Private prototype on a review branch only (`feature/pro-benchmark-prototype-issue-15`).
 - No Spring Boot application changes, no public API endpoints, no frontend/UI changes, no recurring ingestion jobs.
 - No API keys, no paid services, no signups.
 - Polite single-threaded HTTP pacing (`--pace-ms`, default 180 ms) with persistent HTTPS keep-alive and exponential backoff on `429`/`5xx`/transient errors.

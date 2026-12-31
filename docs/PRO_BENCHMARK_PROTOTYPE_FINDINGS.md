@@ -1,9 +1,11 @@
 # Pro-Game Benchmark Private Prototype — Findings & Error Bounds (Issue #15)
 
-**Branch:** `feature/pro-benchmark-prototype` (review only — not merged, not deployed, zero changes to `master` or the live Spring Boot app).  
+**Branch:** `feature/pro-benchmark-prototype-issue-15` (review only — not merged, not deployed, zero changes to `master` or the live Spring Boot app).  
 **Date:** 2026-12-31  
 **Ingested Patch:** `16.22.834.8910` (latest completed pro patch available on `lolesports.com/api/gql`; Data Dragon live is `16.24.1` during the Dec offseason, Worlds 2026 was on `16.20.826.3891`).  
-**Sample Size:** 8 completed pro games (80 player-games, 57 unique `(role, champion)` pairs) from LCP P&R 2026 (`SGW vs DFM` G1–G4, `NTH vs SGW` G1–G3, `FAK vs GZ` G1).
+**Sample Size:** 8 completed pro games (80 player-games, 16 player-games per role, 57 unique `(role, champion)` pairs) from LCP P&R 2026 (`SGW vs DFM` G1–G4, `NTH vs SGW` G1–G3, `FAK vs GZ` G1).
+
+> **Scope note:** This sample is 8 games and 16 player-games per role, so it is a measurement prototype, not a usable baseline for anything public yet.
 
 ---
 
